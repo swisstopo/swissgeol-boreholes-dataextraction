@@ -100,6 +100,27 @@ class BoreholeExtractor:
         self.matching_params = matching_params
         self.processed_lines = _split_text_lines_by_table_structures(lines, table_structures)
 
+        self.horizontal_text_lines = [
+            line
+            for line in self.processed_lines
+            if abs(line.text_angle) < 10 and not re.fullmatch(r"[\d\s.,\-/]+", line.text.strip())
+        ]
+        # Split the lines into material description candidates and non-description lines once, as this is
+        # independent of the sidebar and can be re-used by all MaterialDescriptionExtractor instances.
+        self.is_not_description = []
+        self.candidate_description = []
+        for line in self.horizontal_text_lines:
+            if line.is_description(self.matching_params, self.language, self.analytics, search_excluding=True):
+                self.is_not_description.append(line)
+            else:
+                self.candidate_description.append(line)
+        self.is_description = [
+            line
+            for line in self.candidate_description
+            if line.is_description(self.matching_params, self.language, self.analytics, search_excluding=False)
+            and line not in self.is_not_description
+        ]
+
     def process_page(self) -> list[ExtractedBorehole]:
         """Process a single page of a pdf.
 
@@ -109,7 +130,6 @@ class BoreholeExtractor:
             list[ExtractedBorehole]: The extracted boreholes from the page.
         """
         valid_candidates = self._extract_filtered_borehole_candidates()
-
         candidate_without_sidebar = self._extract_borehole_without_sidebar()
         if candidate_without_sidebar and not any(
             candidate_without_sidebar.bounding_box.intersects(other_candidate.bounding_box)
@@ -361,17 +381,13 @@ class BoreholeExtractor:
         Returns:
             list[pymupdf.Rect]: A list of candidate rectangles for material descriptions.
         """
-        horizontal_text_lines = [
-            line
-            for line in self.processed_lines
-            if abs(line.text_angle) < 10 and not re.fullmatch(r"[\d\s.,\-/]+", line.text.strip())
-        ]
         extractor = MaterialDescriptionExtractor(
             sidebar,
-            horizontal_text_lines=horizontal_text_lines,
-            language=self.language,
+            horizontal_text_lines=self.horizontal_text_lines,
+            is_not_description=self.is_not_description,
+            candidate_description=self.candidate_description,
+            is_description=self.is_description,
             matching_params=self.matching_params,
-            analytics=self.analytics,
         )
         return extractor.find_candidates()
 

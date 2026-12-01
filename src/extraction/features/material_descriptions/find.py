@@ -10,7 +10,6 @@ from extraction.features.stratigraphy.sidebar.classes.a_above_b_sidebar import A
 from extraction.features.stratigraphy.sidebar.classes.sidebar import Sidebar
 from extraction.features.stratigraphy.sidebar.classes.spulprobe_sidebar import SpulprobeSidebar
 from swissgeol_doc_processing.geometry.util import x_overlap_significant_smallest
-from swissgeol_doc_processing.text.matching_params_analytics import MatchingParamsAnalytics
 from swissgeol_doc_processing.text.textline import TextLine
 
 
@@ -20,9 +19,10 @@ class MaterialDescriptionExtractor:
 
     sidebar: Sidebar | None
     horizontal_text_lines: list[TextLine]
-    language: str
+    is_not_description: list[TextLine]
+    candidate_description: list[TextLine]
+    is_description: list[TextLine]
     matching_params: dict
-    analytics: MatchingParamsAnalytics | None = None
 
     def __post_init__(self):
         sidebar_zero_y = None
@@ -71,21 +71,13 @@ class MaterialDescriptionExtractor:
             else:
                 return True
 
-        is_not_description = []
-        candidate_description = []
-        for line in self.horizontal_text_lines:
-            if check_y_condition(line.rect):
-                if line.is_description(self.matching_params, self.language, self.analytics, search_excluding=True):
-                    is_not_description.append(line)
-                else:
-                    candidate_description.append(line)
+        is_not_description = [line for line in self.is_not_description if check_y_condition(line.rect)]
+        candidate_description = [line for line in self.candidate_description if check_y_condition(line.rect)]
 
         is_description = [
             line
-            for line in candidate_description
-            if line.is_description(self.matching_params, self.language, self.analytics, search_excluding=False)
-            and line not in is_not_description
-            and (not self.sidebar or line.rect.y0 < self.sidebar.rect.y1)
+            for line in self.is_description
+            if check_y_condition(line.rect) and (not self.sidebar or line.rect.y0 < self.sidebar.rect.y1)
         ]
 
         if len(is_description) == 0:
