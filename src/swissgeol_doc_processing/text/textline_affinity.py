@@ -8,6 +8,7 @@ import numpy as np
 import pymupdf
 
 from swissgeol_doc_processing.geometry.geometry_dataclasses import Line
+from swissgeol_doc_processing.geometry.line_rtree import GeometricLineRTree
 from swissgeol_doc_processing.text.textline import TextLine
 
 
@@ -69,7 +70,7 @@ class LineAffinityCalculator:
         block_line_ratio: float,
         left_line_length_threshold: float,
         material_description_rect: pymupdf.Rect,
-        geometric_lines: list[Line],
+        geometric_line_rtree: GeometricLineRTree,
         line_detection_params: dict,
         description_lines: list[TextLine],
         diagonals: list[Line],
@@ -82,7 +83,7 @@ class LineAffinityCalculator:
             left_line_length_threshold (int): The minimum length of a line segment on the left side of a block to
                 split it.
             material_description_rect (pymupdf.Rect): The bounding box for all material descriptions.
-            geometric_lines (list[Line]): The geometric lines detected in the pdf page.
+            geometric_line_rtree (GeometricLineRTree): Spatial index of the geometric lines detected in the pdf page.
             line_detection_params (dict): The parameters for line detection.
             description_lines (list[TextLine]): The list of description lines
             diagonals (list[Line]): The list of diagonal textline-to-interval connections detected on the page.
@@ -93,14 +94,8 @@ class LineAffinityCalculator:
         self.indentation_base = indentation_base
 
         self.material_description_rect = material_description_rect
-        angle_tolerance = line_detection_params["line_merging_params"]["angle_threshold"]
-        horizontal_lines = [line for line in geometric_lines if line.is_horizontal(angle_tolerance)]
-
-        # spanning horizontals
-        self.lines_spanning_description = [line for line in horizontal_lines if self._is_spanning_description(line)]
-
-        # left hand side splitter lines
-        self.long_horizontals = [line for line in horizontal_lines if self._is_long_enough(line)]
+        self.geometric_line_rtree = geometric_line_rtree
+        self.angle_tolerance = line_detection_params["line_merging_params"]["angle_threshold"]
 
         # vertical spacing
         self.description_lines = description_lines
@@ -158,7 +153,19 @@ class LineAffinityCalculator:
         """
         previous_line_y_two_thirds = previous_line.rect.y0 + previous_line.rect.height * 2 / 3
         current_line_y_one_third = current_line.rect.y0 + current_line.rect.height / 3
-        for line in self.lines_spanning_description:
+
+        # Query spatial index for candidate lines in the vertical gap between the two text lines
+        query_rect = (
+            self.material_description_rect.x0,
+            previous_line_y_two_thirds,
+            self.material_description_rect.x1,
+            current_line_y_one_third,
+        )
+        for line in self.geometric_line_rtree.query(query_rect):
+            if not line.is_horizontal(self.angle_tolerance):
+                continue
+            if not self._is_spanning_description(line):
+                continue
             line_y_coordinate = (line.start.y + line.end.y) / 2
             if previous_line_y_two_thirds < line_y_coordinate < current_line_y_one_third:
                 return -1.0
@@ -176,7 +183,19 @@ class LineAffinityCalculator:
         """
         previous_line_y_two_thirds = previous_line.rect.y0 + (previous_line.rect.height) * 2 / 3
         current_line_y_one_third = current_line.rect.y0 + current_line.rect.height / 3
-        for line in self.long_horizontals:
+
+        # Query spatial index for candidate lines in the vertical gap between the two text lines
+        query_rect = (
+            self.material_description_rect.x0,
+            previous_line_y_two_thirds,
+            self.material_description_rect.x1,
+            current_line_y_one_third,
+        )
+        for line in self.geometric_line_rtree.query(query_rect):
+            if not line.is_horizontal(self.angle_tolerance):
+                continue
+            if not self._is_long_enough(line):
+                continue
             line_y_mid = (line.start.y + line.end.y) / 2
             geom_line_is_in_between = previous_line_y_two_thirds < line_y_mid < current_line_y_one_third
 
@@ -300,7 +319,7 @@ class LineAffinityCalculator:
 def get_line_affinity(
     description_lines: list[TextLine],
     material_description_rect: pymupdf.Rect,
-    geometric_lines: list[Line],
+    geometric_line_rtree: GeometricLineRTree,
     line_detection_params: dict,
     diagonals: list[Line],
     indentation_base: float,
@@ -312,7 +331,7 @@ def get_line_affinity(
     Args:
         description_lines (list[TextLine]): The list of description lines
         material_description_rect (pymupdf.Rect): The bounding box for all material descriptions.
-        geometric_lines (list[Line]): The geometric lines detected in the pdf page.
+        geometric_line_rtree (GeometricLineRTree): Spatial index of the geometric lines detected in the pdf page.
         line_detection_params (dict): The parameters for line detection.
         diagonals (list[Line]): The list of diagonal textline-to-interval connections detected on the page.
         indentation_base (float): The base x-coordinate for indentation detection.
@@ -326,7 +345,7 @@ def get_line_affinity(
         block_line_ratio,
         left_line_length_threshold,
         material_description_rect,
-        geometric_lines,
+        geometric_line_rtree,
         line_detection_params,
         description_lines,
         diagonals,

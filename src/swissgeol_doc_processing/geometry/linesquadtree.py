@@ -8,7 +8,13 @@ from swissgeol_doc_processing.geometry.geometry_dataclasses import Line, Point
 class LinesQuadTree:
     """Wrapper around the quad tree implementation of the fastquadtree library.
 
-    Enables efficiently finding lines that start or end within a given bounding box.
+    This class indexes each line by its **two endpoints** (start and end). Queries return all lines that have at
+    least one endpoint inside the query rectangle.
+
+    In contrast, `GeometricLineRTree` indexes each line by its **axis-aligned bounding box** and supports finding
+    lines whose bounding box intersects a query rectangle. Use `LinesQuadTree` when you need to find lines whose
+    endpoints are close to another line (e.g., for merging collinear lines). Use `GeometricLineRTree` when you need
+    to find lines that overlap or cross a rectangular region (e.g., lines between two text lines).
     """
 
     def __init__(self, bounds: tuple[float, float, float, float]):
@@ -44,6 +50,10 @@ class LinesQuadTree:
 
     def neighbouring_lines(self, line: Line, tol: float) -> list[Line]:
         """Efficiently search for all the lines that have a start or end point close to the given line.
+
+        Note that this returns lines whose **endpoints** fall within the query region, not lines whose bounding box
+        intersects the region. A long line crossing the region will not be found unless one of its endpoints is
+        inside it.
 
         Args:
             line (Line): The line to search neighbours of.
