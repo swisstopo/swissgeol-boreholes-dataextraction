@@ -1,5 +1,6 @@
 """Contains the main extraction pipeline for stratigraphy."""
 
+import dataclasses
 import logging
 import re
 import statistics
@@ -54,6 +55,20 @@ from swissgeol_doc_processing.utils.table_detection import TableStructure, middl
 logger = logging.getLogger(__name__)
 
 
+@dataclasses.dataclass
+class MaterialDescriptionLineClassification:
+    """Classification of the text lines on a page w.r.t. material description expressions.
+
+    This classification is independent of any sidebar, so it can be computed once and re-used by all
+    MaterialDescriptionExtractor instances.
+    """
+
+    horizontal_text_lines: list[TextLine]
+    is_not_description: list[TextLine]
+    candidate_description: list[TextLine]
+    is_description: list[TextLine]
+
+
 class BoreholeExtractor:
     """Class with methods to extract boreholes by combining an optional sidebar with a material description rect."""
 
@@ -100,26 +115,44 @@ class BoreholeExtractor:
         self.matching_params = matching_params
         self.processed_lines = _split_text_lines_by_table_structures(lines, table_structures)
 
-        self.horizontal_text_lines = [
-            line
-            for line in self.processed_lines
-            if abs(line.text_angle) < 10 and not re.fullmatch(r"[\d\s.,\-/]+", line.text.strip())
-        ]
-        # Split the lines into material description candidates and non-description lines once, as this is
-        # independent of the sidebar and can be re-used by all MaterialDescriptionExtractor instances.
-        self.is_not_description = []
-        self.candidate_description = []
-        for line in self.horizontal_text_lines:
-            if line.is_description(self.matching_params, self.language, self.analytics, search_excluding=True):
-                self.is_not_description.append(line)
-            else:
-                self.candidate_description.append(line)
-        self.is_description = [
-            line
-            for line in self.candidate_description
-            if line.is_description(self.matching_params, self.language, self.analytics, search_excluding=False)
-            and line not in self.is_not_description
-        ]
+        # Lazily computed and cached on the first _find_all_material_description_candidates() call, so that pages
+        # without any sidebar/table/strip log candidates don't pay the keyword matching cost.
+        self._material_description_line_classification: MaterialDescriptionLineClassification | None = None
+
+    @property
+    def material_description_line_classification(self) -> MaterialDescriptionLineClassification:
+        """Classify the text lines on the page w.r.t. material description expressions (computed lazily, then cached).
+
+        Returns:
+            MaterialDescriptionLineClassification: The text lines split according to whether they match the
+            excluding/including material description expressions.
+        """
+        if self._material_description_line_classification is None:
+            horizontal_text_lines = [
+                line
+                for line in self.processed_lines
+                if abs(line.text_angle) < 10 and not re.fullmatch(r"[\d\s.,\-/]+", line.text.strip())
+            ]
+            is_not_description = []
+            candidate_description = []
+            for line in horizontal_text_lines:
+                if line.is_description(self.matching_params, self.language, self.analytics, search_excluding=True):
+                    is_not_description.append(line)
+                else:
+                    candidate_description.append(line)
+            is_description = [
+                line
+                for line in candidate_description
+                if line.is_description(self.matching_params, self.language, self.analytics, search_excluding=False)
+                and line not in is_not_description
+            ]
+            self._material_description_line_classification = MaterialDescriptionLineClassification(
+                horizontal_text_lines=horizontal_text_lines,
+                is_not_description=is_not_description,
+                candidate_description=candidate_description,
+                is_description=is_description,
+            )
+        return self._material_description_line_classification
 
     def process_page(self) -> list[ExtractedBorehole]:
         """Process a single page of a pdf.
@@ -381,12 +414,13 @@ class BoreholeExtractor:
         Returns:
             list[pymupdf.Rect]: A list of candidate rectangles for material descriptions.
         """
+        classification = self.material_description_line_classification
         extractor = MaterialDescriptionExtractor(
             sidebar,
-            horizontal_text_lines=self.horizontal_text_lines,
-            is_not_description=self.is_not_description,
-            candidate_description=self.candidate_description,
-            is_description=self.is_description,
+            horizontal_text_lines=classification.horizontal_text_lines,
+            is_not_description=classification.is_not_description,
+            candidate_description=classification.candidate_description,
+            is_description=classification.is_description,
             matching_params=self.matching_params,
         )
         return extractor.find_candidates()
