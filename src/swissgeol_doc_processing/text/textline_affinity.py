@@ -199,10 +199,10 @@ class LineAffinityCalculator:
             line_y_mid = (line.start.y + line.end.y) / 2
             geom_line_is_in_between = previous_line_y_two_thirds < line_y_mid < current_line_y_one_third
 
-            SLACK = 2  # pixels
+            SLACK = 2  # pixels.  Also include lines that start just to the right of where the text begins.
             line_cuts_lefthandside_of_text = (
-                line.start.x - SLACK < previous_line.rect.x0 < line.end.x + SLACK
-                or line.start.x - SLACK < current_line.rect.x0 < line.end.x + SLACK
+                line.start.x - SLACK < previous_line.rect.x0 < line.end.x
+                or line.start.x - SLACK < current_line.rect.x0 < line.end.x
             )
 
             if geom_line_is_in_between and line_cuts_lefthandside_of_text:
