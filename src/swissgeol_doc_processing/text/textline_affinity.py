@@ -8,6 +8,7 @@ import numpy as np
 import pymupdf
 
 from swissgeol_doc_processing.geometry.geometry_dataclasses import Line
+from swissgeol_doc_processing.geometry.line_rtree import GeometricLineRTree
 from swissgeol_doc_processing.text.textline import TextLine
 
 
@@ -60,30 +61,6 @@ class Affinity:
         """Compute the total affinity with equal weights."""
         return self.weighted_affinity(1.0, 1.0, 1.0, 1.0, 1.0, 1.0)
 
-    def weighted_mean_affinity(
-        self,
-        line_weight: float,
-        left_line_weight: float,
-        spacing_weight: float,
-        right_end_weight: float,
-        diagonal_weight: float,
-        indentation_weight: float,
-    ) -> float:
-        """Compute the weighted affinity using the provided weights."""
-        weights = [
-            line_weight,
-            left_line_weight,
-            spacing_weight,
-            right_end_weight,
-            diagonal_weight,
-            indentation_weight,
-        ]
-        return self.weighted_affinity(*weights) / sum(weights)
-
-    def mean_affinity(self) -> float:
-        """Compute the mean affinity."""
-        return self.weighted_mean_affinity(1.0, 1.0, 1.0, 1.0, 1.0, 1.0)
-
 
 class LineAffinityCalculator:
     """Class responsible to compute the line affinities."""
@@ -93,10 +70,11 @@ class LineAffinityCalculator:
         block_line_ratio: float,
         left_line_length_threshold: float,
         material_description_rect: pymupdf.Rect,
-        geometric_lines: list[Line],
+        geometric_line_rtree: GeometricLineRTree,
         line_detection_params: dict,
         description_lines: list[TextLine],
         diagonals: list[Line],
+        indentation_base: float = 0.0,
     ):
         """Initialize the LineAffinityCalculator.
 
@@ -105,23 +83,19 @@ class LineAffinityCalculator:
             left_line_length_threshold (int): The minimum length of a line segment on the left side of a block to
                 split it.
             material_description_rect (pymupdf.Rect): The bounding box for all material descriptions.
-            geometric_lines (list[Line]): The geometric lines detected in the pdf page.
+            geometric_line_rtree (GeometricLineRTree): Spatial index of the geometric lines detected in the pdf page.
             line_detection_params (dict): The parameters for line detection.
             description_lines (list[TextLine]): The list of description lines
             diagonals (list[Line]): The list of diagonal textline-to-interval connections detected on the page.
+            indentation_base (float): The base x-coordinate for indentation detection. Defaults to 0.0.
         """
         self.block_line_ratio = block_line_ratio
         self.left_line_length_threshold = left_line_length_threshold
+        self.indentation_base = indentation_base
 
         self.material_description_rect = material_description_rect
-        angle_tolerance = line_detection_params["line_merging_params"]["angle_threshold"]
-        horizontal_lines = [line for line in geometric_lines if line.is_horizontal(angle_tolerance)]
-
-        # spanning horizontals
-        self.lines_spanning_description = [line for line in horizontal_lines if self._is_spanning_description(line)]
-
-        # left hand side splitter lines
-        self.long_horizontals = [line for line in horizontal_lines if self._is_long_enough(line)]
+        self.geometric_line_rtree = geometric_line_rtree
+        self.angle_tolerance = line_detection_params["line_merging_params"]["angle_threshold"]
 
         # vertical spacing
         self.description_lines = description_lines
@@ -179,7 +153,19 @@ class LineAffinityCalculator:
         """
         previous_line_y_two_thirds = previous_line.rect.y0 + previous_line.rect.height * 2 / 3
         current_line_y_one_third = current_line.rect.y0 + current_line.rect.height / 3
-        for line in self.lines_spanning_description:
+
+        # Query spatial index for candidate lines in the vertical gap between the two text lines
+        query_rect = (
+            self.material_description_rect.x0,
+            previous_line_y_two_thirds,
+            self.material_description_rect.x1,
+            current_line_y_one_third,
+        )
+        for line in self.geometric_line_rtree.query(query_rect):
+            if not line.is_horizontal(self.angle_tolerance):
+                continue
+            if not self._is_spanning_description(line):
+                continue
             line_y_coordinate = (line.start.y + line.end.y) / 2
             if previous_line_y_two_thirds < line_y_coordinate < current_line_y_one_third:
                 return -1.0
@@ -197,14 +183,26 @@ class LineAffinityCalculator:
         """
         previous_line_y_two_thirds = previous_line.rect.y0 + (previous_line.rect.height) * 2 / 3
         current_line_y_one_third = current_line.rect.y0 + current_line.rect.height / 3
-        for line in self.long_horizontals:
+
+        # Query spatial index for candidate lines in the vertical gap between the two text lines
+        query_rect = (
+            self.material_description_rect.x0,
+            previous_line_y_two_thirds,
+            self.material_description_rect.x1,
+            current_line_y_one_third,
+        )
+        for line in self.geometric_line_rtree.query(query_rect):
+            if not line.is_horizontal(self.angle_tolerance):
+                continue
+            if not self._is_long_enough(line):
+                continue
             line_y_mid = (line.start.y + line.end.y) / 2
             geom_line_is_in_between = previous_line_y_two_thirds < line_y_mid < current_line_y_one_third
 
-            SLACK = 2  # pixels
+            SLACK = 2  # pixels.  Also include lines that start just to the right of where the text begins.
             line_cuts_lefthandside_of_text = (
-                line.start.x - SLACK < previous_line.rect.x0 < line.end.x + SLACK
-                or line.start.x - SLACK < current_line.rect.x0 < line.end.x + SLACK
+                line.start.x - SLACK < previous_line.rect.x0 < line.end.x
+                or line.start.x - SLACK < current_line.rect.x0 < line.end.x
             )
 
             if geom_line_is_in_between and line_cuts_lefthandside_of_text:
@@ -277,12 +275,15 @@ class LineAffinityCalculator:
                 return -1.0
         return 0.0
 
-    def compute_indentation_affinity(self, previous_line: TextLine, current_line: TextLine) -> float:
+    def compute_indentation_affinity(
+        self, previous_line: TextLine, current_line: TextLine, previous_line_indented: bool
+    ) -> float:
         """Split the text block based on indentation.
 
         Args:
             previous_line (TextLine): The previous line.
             current_line (TextLine): The current line.
+            previous_line_indented (bool): Whether the previous line was indented.
 
         Returns:
             float: The affinity: -1.0 the line has an indentation return, 3.0 if the previous already was indented,
@@ -298,15 +299,19 @@ class LineAffinityCalculator:
         low_margin = 0.03 * max_line_width
         high_margin = 0.2 * max_line_width
 
-        if previous_line.is_indented:
-            if current_line_start >= prev_line_start - low_margin:  # accept small tolerance
-                current_line.is_indented = True
+        if previous_line_indented:
+            if (
+                max(prev_line_start - low_margin, self.indentation_base + low_margin) <= current_line_start
+            ):  # accept small tolerance
                 return 3.0  # both lines are indented, stronger affinity
             else:
                 return -1.0  # previous line was indented, this one is not
 
-        if prev_line_start + low_margin <= current_line_start <= prev_line_start + high_margin:
-            current_line.is_indented = True
+        if (
+            max(prev_line_start, self.indentation_base) + low_margin
+            <= current_line_start
+            <= prev_line_start + high_margin
+        ):
             return 1.0  # first indented line detected
         return 0.0
 
@@ -314,9 +319,10 @@ class LineAffinityCalculator:
 def get_line_affinity(
     description_lines: list[TextLine],
     material_description_rect: pymupdf.Rect,
-    geometric_lines: list[Line],
+    geometric_line_rtree: GeometricLineRTree,
     line_detection_params: dict,
     diagonals: list[Line],
+    indentation_base: float,
     block_line_ratio: float,
     left_line_length_threshold: float,
 ) -> list[Affinity]:
@@ -325,10 +331,10 @@ def get_line_affinity(
     Args:
         description_lines (list[TextLine]): The list of description lines
         material_description_rect (pymupdf.Rect): The bounding box for all material descriptions.
-        geometric_lines (list[Line]): The geometric lines detected in the pdf page.
+        geometric_line_rtree (GeometricLineRTree): Spatial index of the geometric lines detected in the pdf page.
         line_detection_params (dict): The parameters for line detection.
-        description_lines (list[TextLine]): The list of description lines.
         diagonals (list[Line]): The list of diagonal textline-to-interval connections detected on the page.
+        indentation_base (float): The base x-coordinate for indentation detection.
         block_line_ratio (float): Percentage of the block width that needs to be covered by a line.
         left_line_length_threshold (int): The minimum length of a line segment on the left side of a block to split it.
 
@@ -339,13 +345,17 @@ def get_line_affinity(
         block_line_ratio,
         left_line_length_threshold,
         material_description_rect,
-        geometric_lines,
+        geometric_line_rtree,
         line_detection_params,
         description_lines,
         diagonals,
+        indentation_base,
     )
+    previous_line_indented = False
     affinities = [Affinity.get_zero_affinity()]  # first line has no previous
     for previous_line, line in zip(description_lines, description_lines[1:], strict=False):
+        indentation_affinity = calculator.compute_indentation_affinity(previous_line, line, previous_line_indented)
+        previous_line_indented = indentation_affinity > 0
         affinities.append(
             Affinity(
                 calculator.compute_long_lines_affinity(previous_line, line),
@@ -353,7 +363,7 @@ def get_line_affinity(
                 calculator.compute_vertical_spacing_affinity(previous_line, line),
                 calculator.compute_right_end_affinity(previous_line, line),
                 calculator.compute_diagonal_affinity(previous_line, line),
-                calculator.compute_indentation_affinity(previous_line, line),
+                indentation_affinity,
             )
         )
 

@@ -1,5 +1,6 @@
 """Contains the main extraction pipeline for stratigraphy."""
 
+import dataclasses
 import logging
 import re
 import statistics
@@ -10,6 +11,7 @@ from extraction.features.extracted_borehole import ExtractedBorehole
 from extraction.features.material_descriptions.find import MaterialDescriptionExtractor
 from extraction.features.stratigraphy.borehole_candidate import BoreholeCandidate
 from extraction.features.stratigraphy.depth_description_alignment import match_lines_to_interval
+from extraction.features.stratigraphy.interval.depth_column_entry_extractor import DepthColumnEntryExtractor
 from extraction.features.stratigraphy.interval.interval import IntervalBlockPair
 from extraction.features.stratigraphy.layer.layer import Layer, LayerDepths
 from extraction.features.stratigraphy.layer.page_bounding_boxes import PageBoundingBoxes
@@ -34,15 +36,17 @@ from extraction.features.stratigraphy.sidebar.extractor.protocol_sidebar_extract
     ProtocolSidebarExtractor,
 )
 from extraction.features.stratigraphy.sidebar.extractor.spulprobe_sidebar_extractor import SpulprobeSidebarExtractor
+from extraction.features.stratigraphy.sidebarentry.depth_column_entry import DepthColumnEntry
 from swissgeol_doc_processing.geometry.geometry_dataclasses import Line
 from swissgeol_doc_processing.geometry.line_detection import LineDetectionResult
+from swissgeol_doc_processing.geometry.line_rtree import GeometricLineRTree
 from swissgeol_doc_processing.text.find_description import get_description_lines
 from swissgeol_doc_processing.text.matching_params_analytics import MatchingParamsAnalytics
 from swissgeol_doc_processing.text.textblock import (
     MaterialDescription,
     MaterialDescriptionLine,
 )
-from swissgeol_doc_processing.text.textline import TextLine
+from swissgeol_doc_processing.text.textline import TextLine, TextWord
 from swissgeol_doc_processing.text.textline_affinity import get_line_affinity
 from swissgeol_doc_processing.text.textline_rtree import TextLineRTree
 from swissgeol_doc_processing.utils.data_extractor import FeatureOnPage
@@ -50,6 +54,20 @@ from swissgeol_doc_processing.utils.strip_log_detection import StripLog, StripLo
 from swissgeol_doc_processing.utils.table_detection import TableStructure, middle_line
 
 logger = logging.getLogger(__name__)
+
+
+@dataclasses.dataclass
+class MaterialDescriptionLineClassification:
+    """Classification of the text lines on a page w.r.t. material description expressions.
+
+    This classification is independent of any sidebar, so it can be computed once and re-used by all
+    MaterialDescriptionExtractor instances.
+    """
+
+    horizontal_text_lines: list[TextLine]
+    is_not_description: list[TextLine]
+    candidate_description: list[TextLine]
+    is_description: list[TextLine]
 
 
 class BoreholeExtractor:
@@ -86,7 +104,7 @@ class BoreholeExtractor:
         """
         self.lines = lines
         self.long_or_horizontal_lines = line_detection_result.long_or_horizontal_lines
-        self.all_geometric_lines = line_detection_result.all_geometric_lines
+        self.geometric_line_rtree = GeometricLineRTree(line_detection_result.all_geometric_lines)
         self.table_structures = table_structures
         self.strip_logs = strip_logs  # added for future usage
         self.language = language
@@ -98,6 +116,45 @@ class BoreholeExtractor:
         self.matching_params = matching_params
         self.processed_lines = _split_text_lines_by_table_structures(lines, table_structures)
 
+        # Lazily computed and cached on the first _find_all_material_description_candidates() call, so that pages
+        # without any sidebar/table/strip log candidates don't pay the keyword matching cost.
+        self._material_description_line_classification: MaterialDescriptionLineClassification | None = None
+
+    @property
+    def material_description_line_classification(self) -> MaterialDescriptionLineClassification:
+        """Classify the text lines on the page w.r.t. material description expressions (computed lazily, then cached).
+
+        Returns:
+            MaterialDescriptionLineClassification: The text lines split according to whether they match the
+            excluding/including material description expressions.
+        """
+        if self._material_description_line_classification is None:
+            horizontal_text_lines = [
+                line
+                for line in self.processed_lines
+                if abs(line.text_angle) < 10 and not re.fullmatch(r"[\d\s.,\-/]+", line.text.strip())
+            ]
+            is_not_description = []
+            candidate_description = []
+            for line in horizontal_text_lines:
+                if line.is_description(self.matching_params, self.language, self.analytics, search_excluding=True):
+                    is_not_description.append(line)
+                else:
+                    candidate_description.append(line)
+            is_description = [
+                line
+                for line in candidate_description
+                if line.is_description(self.matching_params, self.language, self.analytics, search_excluding=False)
+                and line not in is_not_description
+            ]
+            self._material_description_line_classification = MaterialDescriptionLineClassification(
+                horizontal_text_lines=horizontal_text_lines,
+                is_not_description=is_not_description,
+                candidate_description=candidate_description,
+                is_description=is_description,
+            )
+        return self._material_description_line_classification
+
     def process_page(self) -> list[ExtractedBorehole]:
         """Process a single page of a pdf.
 
@@ -107,7 +164,6 @@ class BoreholeExtractor:
             list[ExtractedBorehole]: The extracted boreholes from the page.
         """
         valid_candidates = self._extract_filtered_borehole_candidates()
-
         candidate_without_sidebar = self._extract_borehole_without_sidebar()
         if candidate_without_sidebar and not any(
             candidate_without_sidebar.bounding_box.intersects(other_candidate.bounding_box)
@@ -205,12 +261,28 @@ class BoreholeExtractor:
 
         diagonals = self.get_diagonals_near_textlines(description_lines, self.line_detection_params)
 
+        # Compute indentation base for better affinity computation
+        # We expect that at least the first description line of every layer should be at the base.
+        if sidebar and description_lines:
+            num_depth_intervals = len(sidebar.get_interval_zone())
+            num_description_lines = len(description_lines)
+
+            if num_description_lines > num_depth_intervals:
+                # Sort description lines by x0 (leftmost position) to find the indentation base
+                sorted_by_x0 = sorted(description_lines, key=lambda line: line.rect.x0)
+                indentation_base = sorted_by_x0[num_depth_intervals - 1].rect.x0
+            else:
+                indentation_base = max(line.rect.x0 for line in description_lines)
+        else:
+            indentation_base = 0
+
         line_affinities = get_line_affinity(
             description_lines,
             material_description_rect,
-            self.all_geometric_lines,
+            self.geometric_line_rtree,
             self.line_detection_params,
             diagonals,
+            indentation_base=indentation_base,
             block_line_ratio=self.matching_params["block_line_ratio"],
             left_line_length_threshold=self.matching_params["left_line_length_threshold"],
         )
@@ -283,15 +355,35 @@ class BoreholeExtractor:
             for entry in column.entries:
                 used_entry_rects.add(entry.rect)
 
-        words = sorted([word for line in self.lines for word in line.words], key=lambda word: word.rect.y0)
-        a_above_b_sidebars_noise = AAboveBSidebarExtractor.find_in_words(
-            words,
+        # For every line, keep words from the start and from the end of the line as long as a DepthColumnEntry
+        # could be constructed from the word or the word length is at most 1. If the forward pass goes through the
+        # full line, the backward pass is empty. These words are potential depth entries for AAboveB and protocol
+        # sidebars.
+        def take_while_potential_depth_entry(words: list[TextWord]) -> list[DepthColumnEntry | None]:
+            result = []
+            for word in words:
+                entry = DepthColumnEntryExtractor.find_in_word(word)
+                if entry is None and len(word.text) > 1:
+                    break
+                result.append(entry)
+            return result
+
+        entries: list[DepthColumnEntry] = []
+        for line in self.processed_lines:
+            leading = take_while_potential_depth_entry(line.words)
+            trailing = take_while_potential_depth_entry(line.words[len(leading) :][::-1])
+            for entry in leading + trailing:
+                if entry is not None:
+                    entries.append(entry)
+        entries = sorted(entries, key=lambda entry: entry.rect.y0)
+
+        a_above_b_sidebars_noise = AAboveBSidebarExtractor.find_in_entries(
+            entries,
             line_rtree,
             self.table_structures,
             list(used_entry_rects),
             sidebar_params=self.matching_params["depth_column_params"],
         )
-
         sidebars_noise.extend(a_above_b_sidebars_noise)
 
         for sidebar_noise in a_above_b_sidebars_noise:
@@ -301,8 +393,8 @@ class BoreholeExtractor:
         block_protocol = self._should_block_protocol_with_a_above_b(a_above_b_sidebars_noise)
 
         if not block_protocol:
-            protocol_sidebars_noise = ProtocolSidebarExtractor.find_in_words(
-                words,
+            protocol_sidebars_noise = ProtocolSidebarExtractor.find_in_entries(
+                entries,
                 self.lines,
                 line_rtree,
                 list(used_entry_rects),
@@ -323,17 +415,14 @@ class BoreholeExtractor:
         Returns:
             list[pymupdf.Rect]: A list of candidate rectangles for material descriptions.
         """
-        horizontal_text_lines = [
-            line
-            for line in self.processed_lines
-            if abs(line.text_angle) < 10 and not re.fullmatch(r"[\d\s.,\-/]+", line.text.strip())
-        ]
+        classification = self.material_description_line_classification
         extractor = MaterialDescriptionExtractor(
             sidebar,
-            horizontal_text_lines=horizontal_text_lines,
-            language=self.language,
+            horizontal_text_lines=classification.horizontal_text_lines,
+            is_not_description=classification.is_not_description,
+            candidate_description=classification.candidate_description,
+            is_description=classification.is_description,
             matching_params=self.matching_params,
-            analytics=self.analytics,
         )
         return extractor.find_candidates()
 
@@ -444,14 +533,17 @@ class BoreholeExtractor:
                 strip_log_section.bbox.y0 <= line.start.y <= strip_log_section.bbox.y1
                 and strip_log_section.bbox.x0 < line.end.x
             )
-            # allow a small margin, so that diagonal can start on the right-hand edge of the strip log
-            return relevant_strip_log and line.start.x < strip_log_section.bbox.x1 - median_text_height / 4
+
+            # a diagonal can start inside the strip log, as long as 2/3 the line is to the right of the strip log
+            return relevant_strip_log and (line.end.x + 2 * line.start.x) / 3 <= strip_log_section.bbox.x1
 
         # vertical and horizontal lines are likely noise
         angle_threshold = line_detection_params["diagonals_params"]["angle_threshold"]
+        # Query the spatial index for lines whose bounding box overlaps the diagonal search region
+        search_rect = (start_min_x0, min_y0, end_search_zone.x1, max_y1)
         diagonals = [
             g_line
-            for g_line in self.all_geometric_lines
+            for g_line in self.geometric_line_rtree.query(search_rect)
             if start_min_x0 <= g_line.start.x <= min_x0
             and end_search_zone.contains(g_line.end.tuple)
             and not any(

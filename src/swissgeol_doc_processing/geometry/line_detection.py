@@ -50,7 +50,7 @@ def detect_lines_fld(page: pymupdf.Page, scale_factor=2, fld_params=None) -> lis
     fld = cv2.ximgproc.createFastLineDetector(**fld_params)
 
     # Detect lines in the image
-    lines = fld.detect(reshaped)
+    lines: np.ndarray[tuple[int], np.dtype[np.float64]] = fld.detect(reshaped)
 
     if lines is None:
         return []
