@@ -263,9 +263,11 @@ def _find_table_regions(
     for i, line in enumerate(lines):
         bbox = bboxes[i]
         for j in (item.obj for item in line_rtree.query(tuple(bbox))):
-            if j > i and _lines_connect(line, lines[j], connection_threshold):
+            if j > i:
+                # Skip the expensive geometric check when both lines already belong to the same component,
+                # as merging them would not change the grouping anyway.
                 root_i, root_j = find(i), find(j)
-                if root_i != root_j:
+                if root_i != root_j and _lines_connect(line, lines[j], connection_threshold):
                     parent[root_i] = root_j
 
     # Collect connected components
