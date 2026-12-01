@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import dataclasses
+import itertools
 import logging
 from dataclasses import dataclass
 
+import fastquadtree
 import pymupdf
 
 from swissgeol_doc_processing.geometry.geometry_dataclasses import Line, Point
@@ -222,6 +224,11 @@ def _find_table_regions(
 ) -> list[tuple[list[Line], list[Line]]]:
     """Find regions of connected lines that could form table structures.
 
+    Builds the connected components of the line-connection graph with a union-find. A spatial index
+    (quadtree on the segment bounding boxes, dilated by the connection threshold) is used, so that the
+    expensive geometric checks only run for line pairs that are close enough to possibly connect, instead
+    of comparing every line against every existing group.
+
     Args:
         lines: List of structure lines
         table_detection_params: Configuration parameters
@@ -229,32 +236,46 @@ def _find_table_regions(
     Returns:
         List of tuples containing horizontal and vertical lines for each detected region
     """
-    line_groups = []
+    if not lines:
+        return []
 
-    for line in lines:
-        # Find which existing groups this line should join
-        matching_groups = []
+    # Index the lines in a quadtree using their bounding boxes, dilated by the connection threshold.
+    connection_threshold = table_detection_params["tables"]["connection_threshold"]
+    bboxes = [_connection_bbox(line, connection_threshold) for line in lines]
+    min_x = min(bbox.x0 for bbox in bboxes)
+    min_y = min(bbox.y0 for bbox in bboxes)
+    max_x = max(bbox.x1 for bbox in bboxes)
+    max_y = max(bbox.y1 for bbox in bboxes)
+    bounds = (min_x, min_y, max(max_x, min_x + 1), max(max_y, min_y + 1))
+    line_rtree = fastquadtree.RectQuadTreeObjects(bounds, capacity=8)
+    for i, bbox in enumerate(bboxes):
+        line_rtree.insert(tuple(bbox), obj=i)
 
-        for group_idx, group in enumerate(line_groups):
-            if _line_connects_to_group(line, group, table_detection_params):
-                matching_groups.append(group_idx)
+    # Union-find over the lines
+    parent = list(range(len(lines)))
 
-        if not matching_groups:
-            # Create new group
-            line_groups.append([line])
-        elif len(matching_groups) == 1:
-            # Add to existing group
-            line_groups[matching_groups[0]].append(line)
-        else:
-            # Merge multiple groups and add line
-            merged_group = [line]
-            for group_idx in sorted(matching_groups, reverse=True):
-                merged_group.extend(line_groups.pop(group_idx))
-            line_groups.append(merged_group)
+    def find(i: int) -> int:
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    for i, line in enumerate(lines):
+        bbox = bboxes[i]
+        for j in (item.obj for item in line_rtree.query(tuple(bbox))):
+            if j > i and _lines_connect(line, lines[j], connection_threshold):
+                root_i, root_j = find(i), find(j)
+                if root_i != root_j:
+                    parent[root_i] = root_j
+
+    # Collect connected components
+    groups = {}
+    for i, line in enumerate(lines):
+        groups.setdefault(find(i), []).append(line)
 
     # Convert groups to regions with structure requirements
     regions = []
-    for group in line_groups:
+    for group in groups.values():
         group_h_lines = [line.line for line in group if not line.is_vertical]
         group_v_lines = [line.line for line in group if line.is_vertical]
 
@@ -264,37 +285,44 @@ def _find_table_regions(
     return regions
 
 
-def _line_connects_to_group(line: StructureLine, group: list[StructureLine], table_detection_params: dict) -> bool:
+def _connection_bbox(line: StructureLine, connection_threshold: float) -> pymupdf.Rect:
+    """Bounding box of a line segment, dilated by the connection threshold."""
+    segment = line.line
+    return pymupdf.Rect(
+        min(segment.start.x, segment.end.x) - connection_threshold,
+        min(segment.start.y, segment.end.y) - connection_threshold,
+        max(segment.start.x, segment.end.x) + connection_threshold,
+        max(segment.start.y, segment.end.y) + connection_threshold,
+    )
+
+
+def _lines_connect(line: StructureLine, other: StructureLine, connection_threshold: float) -> bool:
     """Connection check combining line intersection, endpoint proximity and T-junction check.
 
     Args:
-        line: The line to check
-        group: The group of lines to check against
-        table_detection_params: Configuration parameters
+        line: The first line to check
+        other: The second line to check
+        connection_threshold: Distance threshold for the proximity checks
     Returns:
-        True if the line connects to the group, False otherwise
+        True if the lines connect, False otherwise
     """
-    connection_threshold = table_detection_params["tables"]["connection_threshold"]
+    # 1. Check line intersection
+    if line.line.intersects_with(other.line):
+        return True
 
-    for group_line in group:
-        # 1. Check line intersection
-        if line.line.intersects_with(group_line.line):
+    # 2. Check endpoint proximity with Euclidean distance
+    for p1, p2 in itertools.product([line.line.start, line.line.end], [other.line.start, other.line.end]):
+        if p1.distance_to(p2) <= connection_threshold:
             return True
 
-        # 2. Check endpoint proximity with Euclidean distance
-        for p1 in [line.line.start, line.line.end]:
-            for p2 in [group_line.line.start, group_line.line.end]:
-                if p1.distance_to(p2) <= connection_threshold:
-                    return True
+    # 3. Check T-junction (point near line)
+    for point in [line.line.start, line.line.end]:
+        if other.line.point_near_segment(point, connection_threshold):
+            return True
 
-        # 3. Check T-junction (point near line)
-        for point in [line.line.start, line.line.end]:
-            if group_line.line.point_near_segment(point, connection_threshold):
-                return True
-
-        for point in [group_line.line.start, group_line.line.end]:
-            if line.line.point_near_segment(point, connection_threshold):
-                return True
+    for point in [other.line.start, other.line.end]:
+        if line.line.point_near_segment(point, connection_threshold):
+            return True
 
     return False
 
