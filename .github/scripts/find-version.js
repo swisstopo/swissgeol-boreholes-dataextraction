@@ -54,17 +54,18 @@ const findAllVersions = (tags) => {
     .sort((a, b) => compareVersions(a, b) * -1);
 };
 
-const SEMANTIC_VERSION_PATTERN = /^\d+\.\d+\.\d+(?:-dev\d+)?$/;
+const SEMANTIC_VERSION_PATTERN = /^v?(\d+)\.(\d+)\.(\d+)(?:-dev(\d+))?$/;
 const parseVersion = (tag) => {
-  if (!SEMANTIC_VERSION_PATTERN.test(tag)) {
+  const match = SEMANTIC_VERSION_PATTERN.exec(tag);
+  if (match == null) {
     return null;
   }
-  const [major, minor, patch, preRelease] = tag.split(/[.\-]/);
+  const [, major, minor, patch, preRelease] = match;
   return {
     major: parseInt(major),
     minor: parseInt(minor),
     patch: parseInt(patch),
-    preRelease: preRelease && parseInt(preRelease.substring(3)),
+    preRelease: preRelease ? parseInt(preRelease) : null,
   };
 };
 
