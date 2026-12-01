@@ -5,6 +5,7 @@ import pytest
 
 from extraction.features.stratigraphy.no_sidebar_description_grouping import get_descriptions_blocks
 from swissgeol_doc_processing.geometry.geometry_dataclasses import Line, Point
+from swissgeol_doc_processing.geometry.line_rtree import GeometricLineRTree
 from swissgeol_doc_processing.text.textline import TextLine, TextWord
 from swissgeol_doc_processing.text.textline_affinity import get_line_affinity
 from swissgeol_doc_processing.utils.file_utils import read_params
@@ -48,10 +49,11 @@ def test_get_description_blocks(geometrical_lines, diagonals, expected_num_block
         3. left-hand side line cutting through first two lines: expect 3 blocks (all separate)
         4. diagonal line cutting through first two lines: expect 3 blocks (all separate)
     """
+    geometric_line_rtree = GeometricLineRTree(geometrical_lines)
     line_affinities = get_line_affinity(
         description_lines,
         material_description_rect,
-        geometrical_lines,
+        geometric_line_rtree,
         line_detection_params,
         diagonals,
         indentation_base,

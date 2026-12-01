@@ -39,6 +39,7 @@ from extraction.features.stratigraphy.sidebar.extractor.spulprobe_sidebar_extrac
 from extraction.features.stratigraphy.sidebarentry.depth_column_entry import DepthColumnEntry
 from swissgeol_doc_processing.geometry.geometry_dataclasses import Line
 from swissgeol_doc_processing.geometry.line_detection import LineDetectionResult
+from swissgeol_doc_processing.geometry.line_rtree import GeometricLineRTree
 from swissgeol_doc_processing.text.find_description import get_description_lines
 from swissgeol_doc_processing.text.matching_params_analytics import MatchingParamsAnalytics
 from swissgeol_doc_processing.text.textblock import (
@@ -103,7 +104,7 @@ class BoreholeExtractor:
         """
         self.lines = lines
         self.long_or_horizontal_lines = line_detection_result.long_or_horizontal_lines
-        self.all_geometric_lines = line_detection_result.all_geometric_lines
+        self.geometric_line_rtree = GeometricLineRTree(line_detection_result.all_geometric_lines)
         self.table_structures = table_structures
         self.strip_logs = strip_logs  # added for future usage
         self.language = language
@@ -278,7 +279,7 @@ class BoreholeExtractor:
         line_affinities = get_line_affinity(
             description_lines,
             material_description_rect,
-            self.all_geometric_lines,
+            self.geometric_line_rtree,
             self.line_detection_params,
             diagonals,
             indentation_base=indentation_base,
@@ -538,9 +539,11 @@ class BoreholeExtractor:
 
         # vertical and horizontal lines are likely noise
         angle_threshold = line_detection_params["diagonals_params"]["angle_threshold"]
+        # Query the spatial index for lines whose bounding box overlaps the diagonal search region
+        search_rect = (start_min_x0, min_y0, end_search_zone.x1, max_y1)
         diagonals = [
             g_line
-            for g_line in self.all_geometric_lines
+            for g_line in self.geometric_line_rtree.query(search_rect)
             if start_min_x0 <= g_line.start.x <= min_x0
             and end_search_zone.contains(g_line.end.tuple)
             and not any(
