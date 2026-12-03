@@ -242,24 +242,17 @@ class CoordinateExtractor(DataExtractor):
             + COORDINATE_ENTRY_REGEX
             + r"\b"
         )
-        potential_coordinates = [
-            FeatureOnPage(
-                feature=Coordinate.from_values(
-                    east=Decimal("{}.{}".format("".join(match.groups(default="")[:3]), match.groups(default="")[3])),
-                    north=Decimal(
-                        "{}.{}".format("".join(match.groups(default="")[4:-1]), match.groups(default="")[-1])
-                    ),
-                ),
-                page_number=page,
-                rect=rect,
+
+        coordinates = []
+        for match, rect in CoordinateExtractor._match_text_with_rect(lines, full_regex, self.preprocess):
+            coordinate = Coordinate.from_values(
+                east=Decimal("{}.{}".format("".join(match.groups(default="")[:3]), match.groups(default="")[3])),
+                north=Decimal("{}.{}".format("".join(match.groups(default="")[4:-1]), match.groups(default="")[-1])),
             )
-            for match, rect in CoordinateExtractor._match_text_with_rect(lines, full_regex, self.preprocess)
-        ]
-        return [
-            coordinates
-            for coordinates in potential_coordinates
-            if coordinates.feature is not None and coordinates.feature.is_valid()
-        ]
+            if coordinate is not None and coordinate.is_valid():
+                coordinates.append(FeatureOnPage(feature=coordinate, rect=rect, page_number=page))
+
+        return coordinates
 
     @staticmethod
     def _match_text_with_rect(
