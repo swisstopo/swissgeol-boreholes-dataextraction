@@ -17,14 +17,45 @@ env:
   GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
 jobs:
+  resolve-version:
+    runs-on: ubuntu-latest
+    name: Resolve clean version and tag RC commit
+    outputs:
+      clean_tag: ${{ steps.resolve.outputs.clean_tag }}
+      sha: ${{ steps.resolve.outputs.sha }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Derive clean version and resolve RC commit
+        id: resolve
+        run: |
+          # Strip any -rcN suffix to get the clean release tag (e.g. v1.0.0-rc1 -> v1.0.0)
+          CLEAN_TAG=$(echo "${{ env.TAG_NAME }}" | sed -E 's/-rc[0-9]+$//')
+          echo "clean_tag=$CLEAN_TAG" >> $GITHUB_OUTPUT
+
+          git fetch --tags
+          SHA=$(git rev-list -n 1 "${{ env.TAG_NAME }}")
+          echo "sha=$SHA" >> $GITHUB_OUTPUT
+
+      - name: Tag clean version at RC commit
+        uses: ./.github/actions/tag-commit
+        with:
+          TAG_NAME: ${{ steps.resolve.outputs.clean_tag }}
+          SHA: ${{ steps.resolve.outputs.sha }}
+
   retag-docker-image:
     runs-on: ubuntu-latest
     name: Push updated Docker image
+    needs: resolve-version
 
     steps:
       - name: Set environment variables
         run: |
-          echo VERSION=${TAG_NAME#v} >> $GITHUB_ENV
           echo BASE_IMAGE_NAME=$REGISTRY/$(echo ${GITHUB_REPOSITORY,,}) >> $GITHUB_ENV
 
       - name: Log in to the GitHub container registry
@@ -45,9 +76,9 @@ jobs:
           flavor: |
             latest=false
           tags: |
-            type=semver,pattern=v{{version}},value=${{ env.TAG_NAME }}
-            type=semver,pattern=v{{major}}.{{minor}},value=${{ env.TAG_NAME }}
-            type=semver,pattern=v{{major}},value=${{ env.TAG_NAME }}
+            type=semver,pattern=v{{version}},value=${{ needs.resolve-version.outputs.clean_tag }}
+            type=semver,pattern=v{{major}}.{{minor}},value=${{ needs.resolve-version.outputs.clean_tag }}
+            type=semver,pattern=v{{major}},value=${{ needs.resolve-version.outputs.clean_tag }}
             type=raw,value=latest
 
       - name: Tag and push stable tags
@@ -60,19 +91,19 @@ jobs:
   publish-package:
     runs-on: ubuntu-latest
     name: Build and publish Python package
-    needs: retag-docker-image
+    needs: [resolve-version, retag-docker-image]
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
-          ref: ${{ env.TAG_NAME }}
+          ref: ${{ needs.resolve-version.outputs.clean_tag }}
           fetch-depth: 0
           fetch-tags: true
 
       - name: Set environment variables
         run: |
-          echo VERSION=${TAG_NAME#v} >> $GITHUB_ENV
+          echo VERSION=${{ needs.resolve-version.outputs.clean_tag }} | sed 's/^v//' >> $GITHUB_ENV
 
       - name: Set up uv
         uses: astral-sh/setup-uv@v8.1.0
@@ -99,7 +130,7 @@ jobs:
   patch-changelog:
     runs-on: ubuntu-latest
     name: Patch CHANGELOG.md and update GitHub release notes
-    needs: [retag-docker-image, publish-package]
+    needs: [resolve-version, retag-docker-image, publish-package]
 
     steps:
       - name: Checkout repository
@@ -107,8 +138,10 @@ jobs:
 
       - name: Set environment variables
         run: |
-          echo GIT_BRANCH_NAME=mark-version-${TAG_NAME#v}-as-released >> $GITHUB_ENV
-          echo GIT_COMMIT_MESSAGE=Mark version ${TAG_NAME#v} as released >> $GITHUB_ENV
+          CLEAN_TAG=${{ needs.resolve-version.outputs.clean_tag }}
+          echo GIT_BRANCH_NAME=mark-version-${CLEAN_TAG#v}-as-released >> $GITHUB_ENV
+          echo GIT_COMMIT_MESSAGE=Mark version ${CLEAN_TAG#v} as released >> $GITHUB_ENV
+          echo CLEAN_TAG=$CLEAN_TAG >> $GITHUB_ENV
           echo RELEASE_ID=$(gh api -H "Accept: application/vnd.github+json" /repos/${GITHUB_REPOSITORY}/releases/tags/${TAG_NAME} | jq '.id') >> $GITHUB_ENV
 
       - name: Get changelog for this specific release and update release notes
@@ -122,7 +155,7 @@ jobs:
       - name: Checkout new branch and patch changelog
         run: |
           git checkout -b $GIT_BRANCH_NAME
-          sed -i "/^\#\# \[Unreleased\]$/a \\\n\#\# $TAG_NAME - $(date '+%Y-%m-%d')" CHANGELOG.md
+          sed -i "/^\#\# \[Unreleased\]$/a \\\n\#\# $CLEAN_TAG - $(date '+%Y-%m-%d')" CHANGELOG.md
 
       - name: Commit, push and create pull request
         run: |

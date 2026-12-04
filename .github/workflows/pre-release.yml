@@ -2,6 +2,12 @@ name: Pre-release
 
 permissions: write-all
 
+# Serialize runs so RC number allocation (read latest tag -> compute next -> publish)
+# cannot race between an overlapping push-to-main run and a manual run.
+concurrency:
+  group: pre-release
+  cancel-in-progress: false
+
 on:
   push:
     branches:
@@ -59,7 +65,7 @@ jobs:
           # bumped next_version; fall back to the latest existing release tag instead.
           git fetch --tags >/dev/null 2>&1 || true
           if git rev-parse -q --verify "refs/tags/v$BASE_VERSION" >/dev/null; then
-            BASE_VERSION=$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' --sort=-version:refname | head -1 | sed 's/^v//')
+            BASE_VERSION=$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1 | sed 's/^v//')
             if [ -z "$BASE_VERSION" ]; then echo "ERROR: Could not determine base version from git tags" && exit 1; fi
           fi
 
