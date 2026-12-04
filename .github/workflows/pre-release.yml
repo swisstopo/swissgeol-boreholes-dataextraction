@@ -3,9 +3,10 @@ name: Pre-release
 permissions: write-all
 
 # Serialize runs so RC number allocation (read latest tag -> compute next -> publish)
-# cannot race between an overlapping push-to-main run and a manual run.
+# cannot race between overlapping runs, and so a release promotion cannot run while
+# a pre-release run may still move the :release-candidate alias.
 concurrency:
-  group: pre-release
+  group: release-promotion
   cancel-in-progress: false
 
 on:
@@ -61,12 +62,14 @@ jobs:
           BASE_VERSION=$(docker inspect --format '{{index .Config.Labels "org.opencontainers.image.version"}}' ${{ env.IMAGE }}:${{ env.BASE }} | sed 's/^v//' | sed -E 's/-(dev|rc)[0-9]*$//')
           if [ -z "$BASE_VERSION" ]; then echo "ERROR: Could not extract version from image labels" && exit 1; fi
 
-          # If the extracted base version already has a release tag, the previous RC tag
-          # bumped next_version; fall back to the latest existing release tag instead.
+          # If the image's base version already has a release tag, the image is stale
+          # (built before that version was released). Reject instead of substituting an
+          # unrelated newer release — merging main and re-running produces a correct image.
           git fetch --tags >/dev/null 2>&1 || true
           if git rev-parse -q --verify "refs/tags/v$BASE_VERSION" >/dev/null; then
-            BASE_VERSION=$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1 | sed 's/^v//')
-            if [ -z "$BASE_VERSION" ]; then echo "ERROR: Could not determine base version from git tags" && exit 1; fi
+            echo "ERROR: Version $BASE_VERSION embedded in this image is already released (tag v$BASE_VERSION exists)." >&2
+            echo "The image is stale. Merge the latest main and re-run this workflow." >&2
+            exit 1
           fi
 
           # Compute the next RC number for this base version.
