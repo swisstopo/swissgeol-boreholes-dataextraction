@@ -44,12 +44,12 @@ feature/issue-001/name    →    develop    →    main    →    GitHub Release
 │           pre-release.yml                                           │
 │  · Retag (no rebuild)                                               │
 │      :edge → :release-candidate                                     │
-│      :edge → :v1.0.0-rc                                             │
+│      :edge → :v1.0.0-rc1                                            │
 │  · Create GitHub pre-release                                        │
 │  · Build and publish Python package                                 │
-│      swissgeol_boreholes_dataextraction-1.0.0-py3-none-any.whl      │
+│      swissgeol_boreholes_dataextraction-1.0.0rc1-py3-none-any.whl   │
 │  · Create git tags                                                  │
-│      v1.0.0                                                         │
+│      v1.0.0-rc1                                                     │
 │      release-candidate                                              │
 └────────────────────┬────────────────────────────────────────────────┘
                      │ GitHub Release published (manual)
@@ -89,8 +89,8 @@ These run automatically on every pull request to `develop` or `main`.
 | Workflow | Purpose |
 |---|---|
 | `publish-edge-package.yml` | Builds and publishes a Python wheel from the current `:edge` image. Use this to test an unreleased build in another application before it is promoted to `release-candidate`. Accepts an optional `base` input to target a specific dev tag (e.g. `v1.0.0-dev1`). |
-| `pre-release.yml` (dispatch) | Re-runs the release-candidate promotion manually. Useful if the automatic push-to-main trigger needs to be re-run. Accepts an optional `base` input to target a specific image tag. |
-| `release.yml` (dispatch) | Re-runs the stable release promotion manually. Requires a `TAG_NAME` matching the version embedded in the `:release-candidate` image. |
+| `pre-release.yml` (dispatch) | Re-runs the release-candidate promotion manually. Useful if the automatic push-to-main trigger needs to be re-run. Each run increments the RC number for the current base version (e.g. `v1.0.0-rc1`, `v1.0.0-rc2`). Accepts an optional `base` input to target a specific image tag. Shares the `release-promotion` concurrency group with `release.yml` (`cancel-in-progress: false`), so overlapping push/dispatch runs queue instead of racing for the same RC number, and the `:release-candidate` alias cannot move while a release promotion is in progress. |
+| `release.yml` (dispatch) | Re-runs the stable release promotion manually. `TAG_NAME` must be a release-candidate tag (e.g. `v1.0.0-rc1`); clean tags are rejected. The workflow verifies that the mutable `:release-candidate` alias still points to the selected RC and fails otherwise, so a stable version can never contain different code in Docker than in the Python package; it also creates the clean-tag GitHub release. Shares the `release-promotion` concurrency group with `pre-release.yml` so the alias cannot move between verification and retag. |
 
 ---
 
@@ -101,7 +101,7 @@ These run automatically on every pull request to `develop` or `main`.
 | `:edge` | Latest `develop` build | DEV |
 | `:v1.0.0-dev1` | Specific dev build | DEV |
 | `:release-candidate` | Latest `main` promotion | INT / Staging |
-| `:v1.0.0-rc` | 	Specific pre-release build | INT / Staging |
+| `:v1.0.0-rc1` | Specific pre-release build (RC number increments per RC of the same base version) | INT / Staging |
 | `:latest` | Latest stable release | PROD |
 | `:v1` | Latest release in major version 1 | PROD |
 | `:v1.0` | Latest release in minor version 1.0 | PROD |

@@ -1,5 +1,12 @@
 name: Release
 
+# Serialize promotions (together with pre-release runs) so a concurrent run
+# cannot move the :release-candidate alias between this run's verification
+# step and its retag step.
+concurrency:
+  group: release-promotion
+  cancel-in-progress: false
+
 on:
   release:
     types: [released]
@@ -7,8 +14,8 @@ on:
     inputs:
       TAG_NAME:
         description: |
-          Tag name. IMPORTANT: Must match the version embedded in
-          the release-candidate image. Check the pre-release tag for the correct value.
+          Release-candidate tag to promote (e.g. v1.0.0-rc1). Must match the
+          image currently tagged as :release-candidate.
         required: true
 
 env:
@@ -17,14 +24,47 @@ env:
   GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
 jobs:
+  resolve-version:
+    runs-on: ubuntu-latest
+    name: Resolve clean version and RC commit
+    outputs:
+      clean_tag: ${{ steps.resolve.outputs.clean_tag }}
+      sha: ${{ steps.resolve.outputs.sha }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Derive clean version and resolve RC commit
+        id: resolve
+        run: |
+          # Only release-candidate tags may be promoted: they select an immutable
+          # RC image and a commit in one input, and the retag job verifies that the
+          # :release-candidate alias still points to that same image.
+          if ! echo "${{ env.TAG_NAME }}" | grep -qE '^v[0-9]+\.[0-9]+\.[0-9]+-rc[0-9]+$'; then
+            echo "ERROR: TAG_NAME must be a release-candidate tag (e.g. v1.0.0-rc1), got: ${{ env.TAG_NAME }}" >&2
+            exit 1
+          fi
+
+          # Strip the -rcN suffix to get the clean release tag (e.g. v1.0.0-rc1 -> v1.0.0)
+          CLEAN_TAG=$(echo "${{ env.TAG_NAME }}" | sed -E 's/-rc[0-9]+$//')
+          echo "clean_tag=$CLEAN_TAG" >> $GITHUB_OUTPUT
+
+          git fetch --tags
+          SHA=$(git rev-list -n 1 "${{ env.TAG_NAME }}")
+          echo "sha=$SHA" >> $GITHUB_OUTPUT
+
   retag-docker-image:
     runs-on: ubuntu-latest
-    name: Push updated Docker image
+    name: Verify and push updated Docker image
+    needs: resolve-version
 
     steps:
       - name: Set environment variables
         run: |
-          echo VERSION=${TAG_NAME#v} >> $GITHUB_ENV
           echo BASE_IMAGE_NAME=$REGISTRY/$(echo ${GITHUB_REPOSITORY,,}) >> $GITHUB_ENV
 
       - name: Log in to the GitHub container registry
@@ -34,8 +74,34 @@ jobs:
           username: ${{ github.repository_owner }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Pull release-candidate
-        run: docker pull ${{ env.BASE_IMAGE_NAME }}-api:release-candidate
+      - name: Verify release-candidate matches selected RC tag
+        # The :release-candidate alias is mutable and always points to the latest RC.
+        # Refuse to promote if the alias no longer matches the RC selected via
+        # TAG_NAME — otherwise the stable version would contain different code in
+        # Docker than in the Python package. This must run before any clean tag is
+        # created, so a rejected promotion leaves no release marker behind.
+        run: |
+          docker pull ${{ env.BASE_IMAGE_NAME }}-api:release-candidate
+          docker pull ${{ env.BASE_IMAGE_NAME }}-api:${{ env.TAG_NAME }}
+          RC_ID=$(docker inspect --format '{{.Id}}' ${{ env.BASE_IMAGE_NAME }}-api:release-candidate)
+          TAG_ID=$(docker inspect --format '{{.Id}}' ${{ env.BASE_IMAGE_NAME }}-api:${{ env.TAG_NAME }})
+          if [ "$RC_ID" != "$TAG_ID" ]; then
+            echo "ERROR: :release-candidate no longer matches ${{ env.TAG_NAME }} (a newer RC was promoted)."
+            echo "Retag the intended RC as :release-candidate and re-run, or release the current RC instead."
+            exit 1
+          fi
+
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Tag clean version at RC commit
+        uses: ./.github/actions/tag-commit
+        with:
+          TAG_NAME: ${{ needs.resolve-version.outputs.clean_tag }}
+          SHA: ${{ needs.resolve-version.outputs.sha }}
 
       - name: Collect Docker image metadata (api)
         id: meta-api
@@ -45,9 +111,9 @@ jobs:
           flavor: |
             latest=false
           tags: |
-            type=semver,pattern=v{{version}},value=${{ env.TAG_NAME }}
-            type=semver,pattern=v{{major}}.{{minor}},value=${{ env.TAG_NAME }}
-            type=semver,pattern=v{{major}},value=${{ env.TAG_NAME }}
+            type=semver,pattern=v{{version}},value=${{ needs.resolve-version.outputs.clean_tag }}
+            type=semver,pattern=v{{major}}.{{minor}},value=${{ needs.resolve-version.outputs.clean_tag }}
+            type=semver,pattern=v{{major}},value=${{ needs.resolve-version.outputs.clean_tag }}
             type=raw,value=latest
 
       - name: Tag and push stable tags
@@ -60,19 +126,19 @@ jobs:
   publish-package:
     runs-on: ubuntu-latest
     name: Build and publish Python package
-    needs: retag-docker-image
+    needs: [resolve-version, retag-docker-image]
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
-          ref: ${{ env.TAG_NAME }}
+          ref: ${{ needs.resolve-version.outputs.clean_tag }}
           fetch-depth: 0
           fetch-tags: true
 
       - name: Set environment variables
         run: |
-          echo VERSION=${TAG_NAME#v} >> $GITHUB_ENV
+          echo "VERSION=${{ needs.resolve-version.outputs.clean_tag }}" | sed 's/^VERSION=v/VERSION=/' >> $GITHUB_ENV
 
       - name: Set up uv
         uses: astral-sh/setup-uv@v8.1.0
@@ -87,9 +153,19 @@ jobs:
       - name: List built packages
         run: ls -lh dist/
 
+      - name: Create GitHub release for clean tag
+        # When triggered by workflow_dispatch with an RC tag, no release exists for the
+        # clean tag yet — create it. The --verify-tag flag requires the clean tag, which
+        # resolve-version created from the same RC commit.
+        run: |
+          gh release create ${{ needs.resolve-version.outputs.clean_tag }} \
+            --title "${{ needs.resolve-version.outputs.clean_tag }}" \
+            --verify-tag \
+            2>/dev/null || true
+
       - name: Upload to GitHub Release
         run: |
-          gh release upload ${{ env.TAG_NAME }} dist/*.whl dist/*.tar.gz --clobber
+          gh release upload ${{ needs.resolve-version.outputs.clean_tag }} dist/*.whl dist/*.tar.gz --clobber
 
       - name: Generate step summary
         uses: ./.github/actions/python-package-summary
@@ -99,7 +175,7 @@ jobs:
   patch-changelog:
     runs-on: ubuntu-latest
     name: Patch CHANGELOG.md and update GitHub release notes
-    needs: [retag-docker-image, publish-package]
+    needs: [resolve-version, retag-docker-image, publish-package]
 
     steps:
       - name: Checkout repository
@@ -107,9 +183,11 @@ jobs:
 
       - name: Set environment variables
         run: |
-          echo GIT_BRANCH_NAME=mark-version-${TAG_NAME#v}-as-released >> $GITHUB_ENV
-          echo GIT_COMMIT_MESSAGE=Mark version ${TAG_NAME#v} as released >> $GITHUB_ENV
-          echo RELEASE_ID=$(gh api -H "Accept: application/vnd.github+json" /repos/${GITHUB_REPOSITORY}/releases/tags/${TAG_NAME} | jq '.id') >> $GITHUB_ENV
+          CLEAN_TAG=${{ needs.resolve-version.outputs.clean_tag }}
+          echo GIT_BRANCH_NAME=mark-version-${CLEAN_TAG#v}-as-released >> $GITHUB_ENV
+          echo GIT_COMMIT_MESSAGE=Mark version ${CLEAN_TAG#v} as released >> $GITHUB_ENV
+          echo CLEAN_TAG=$CLEAN_TAG >> $GITHUB_ENV
+          echo RELEASE_ID=$(gh api -H "Accept: application/vnd.github+json" /repos/${GITHUB_REPOSITORY}/releases/tags/${CLEAN_TAG} | jq '.id') >> $GITHUB_ENV
 
       - name: Get changelog for this specific release and update release notes
         run: |
@@ -122,7 +200,7 @@ jobs:
       - name: Checkout new branch and patch changelog
         run: |
           git checkout -b $GIT_BRANCH_NAME
-          sed -i "/^\#\# \[Unreleased\]$/a \\\n\#\# $TAG_NAME - $(date '+%Y-%m-%d')" CHANGELOG.md
+          sed -i "/^\#\# \[Unreleased\]$/a \\\n\#\# $CLEAN_TAG - $(date '+%Y-%m-%d')" CHANGELOG.md
 
       - name: Commit, push and create pull request
         run: |

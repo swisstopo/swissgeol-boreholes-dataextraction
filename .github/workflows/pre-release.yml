@@ -2,6 +2,13 @@ name: Pre-release
 
 permissions: write-all
 
+# Serialize runs so RC number allocation (read latest tag -> compute next -> publish)
+# cannot race between overlapping runs, and so a release promotion cannot run while
+# a pre-release run may still move the :release-candidate alias.
+concurrency:
+  group: release-promotion
+  cancel-in-progress: false
+
 on:
   push:
     branches:
@@ -31,6 +38,12 @@ jobs:
       version: ${{ steps.version.outputs.version }}
 
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
       - name: Set environment variables
         run: |
           echo IMAGE=$REGISTRY/$(echo ${GITHUB_REPOSITORY,,})-api >> $GITHUB_ENV
@@ -46,16 +59,36 @@ jobs:
         id: version
         run: |
           docker pull ${{ env.IMAGE }}:${{ env.BASE }}
-          VERSION=$(docker inspect --format '{{index .Config.Labels "org.opencontainers.image.version"}}' ${{ env.IMAGE }}:${{ env.BASE }} | sed 's/^v//' | sed 's/-dev[0-9]*//')
-          if [ -z "$VERSION" ]; then echo "ERROR: Could not extract version from image labels" && exit 1; fi
-          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          BASE_VERSION=$(docker inspect --format '{{index .Config.Labels "org.opencontainers.image.version"}}' ${{ env.IMAGE }}:${{ env.BASE }} | sed 's/^v//' | sed -E 's/-(dev|rc)[0-9]*$//')
+          if [ -z "$BASE_VERSION" ]; then echo "ERROR: Could not extract version from image labels" && exit 1; fi
+
+          # If the image's base version already has a release tag, the image is stale
+          # (built before that version was released). Reject instead of substituting an
+          # unrelated newer release tag — the RC number must follow the image's own
+          # embedded base version, so a released base can never produce a valid new RC.
+          git fetch --tags >/dev/null 2>&1 || true
+          if git rev-parse -q --verify "refs/tags/v$BASE_VERSION" >/dev/null; then
+            echo "ERROR: Version $BASE_VERSION embedded in image '${{ env.BASE }}' is already released (tag v$BASE_VERSION exists)." >&2
+            echo "The image is stale. Merge the latest main into it (or re-run against the current :edge image) and try again." >&2
+            exit 1
+          fi
+
+          # Compute the next RC number for this base version.
+          LAST_RC=$(git tag -l "v${BASE_VERSION}-rc*" --sort=-version:refname | head -1)
+          if [ -z "$LAST_RC" ]; then
+            RC_NUM=1
+          else
+            RC_NUM=$(( ${LAST_RC##*-rc} + 1 ))
+          fi
+
+          echo "version=${BASE_VERSION}-rc${RC_NUM}" >> $GITHUB_OUTPUT
 
       - name: Retag and push release-candidate
         run: |
           docker tag ${{ env.IMAGE }}:${{ env.BASE }} ${{ env.IMAGE }}:release-candidate
           docker push ${{ env.IMAGE }}:release-candidate
-          docker tag ${{ env.IMAGE }}:${{ env.BASE }} ${{ env.IMAGE }}:v${{ steps.version.outputs.version }}-rc
-          docker push ${{ env.IMAGE }}:v${{ steps.version.outputs.version }}-rc
+          docker tag ${{ env.IMAGE }}:${{ env.BASE }} ${{ env.IMAGE }}:v${{ steps.version.outputs.version }}
+          docker push ${{ env.IMAGE }}:v${{ steps.version.outputs.version }}
 
   tag_rc_commit:
     name: Tag release-candidate commit
@@ -78,7 +111,7 @@ jobs:
           TAG_NAME: release-candidate
           SHA: ${{ steps.get_base_commit.outputs.sha }}
 
-      - name: Tag clean version
+      - name: Tag RC version
         uses: ./.github/actions/tag-commit
         with:
           TAG_NAME: v${{ needs.tag-release-candidate.outputs.version }}
