@@ -64,11 +64,12 @@ jobs:
 
           # If the image's base version already has a release tag, the image is stale
           # (built before that version was released). Reject instead of substituting an
-          # unrelated newer release — merging main and re-running produces a correct image.
+          # unrelated newer release tag — the RC number must follow the image's own
+          # embedded base version, so a released base can never produce a valid new RC.
           git fetch --tags >/dev/null 2>&1 || true
           if git rev-parse -q --verify "refs/tags/v$BASE_VERSION" >/dev/null; then
-            echo "ERROR: Version $BASE_VERSION embedded in this image is already released (tag v$BASE_VERSION exists)." >&2
-            echo "The image is stale. Merge the latest main and re-run this workflow." >&2
+            echo "ERROR: Version $BASE_VERSION embedded in image '${{ env.BASE }}' is already released (tag v$BASE_VERSION exists)." >&2
+            echo "The image is stale. Merge the latest main into it (or re-run against the current :edge image) and try again." >&2
             exit 1
           fi
 

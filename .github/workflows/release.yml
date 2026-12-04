@@ -26,7 +26,7 @@ env:
 jobs:
   resolve-version:
     runs-on: ubuntu-latest
-    name: Resolve clean version and tag RC commit
+    name: Resolve clean version and RC commit
     outputs:
       clean_tag: ${{ steps.resolve.outputs.clean_tag }}
       sha: ${{ steps.resolve.outputs.sha }}
@@ -57,15 +57,9 @@ jobs:
           SHA=$(git rev-list -n 1 "${{ env.TAG_NAME }}")
           echo "sha=$SHA" >> $GITHUB_OUTPUT
 
-      - name: Tag clean version at RC commit
-        uses: ./.github/actions/tag-commit
-        with:
-          TAG_NAME: ${{ steps.resolve.outputs.clean_tag }}
-          SHA: ${{ steps.resolve.outputs.sha }}
-
   retag-docker-image:
     runs-on: ubuntu-latest
-    name: Push updated Docker image
+    name: Verify and push updated Docker image
     needs: resolve-version
 
     steps:
@@ -84,7 +78,8 @@ jobs:
         # The :release-candidate alias is mutable and always points to the latest RC.
         # Refuse to promote if the alias no longer matches the RC selected via
         # TAG_NAME — otherwise the stable version would contain different code in
-        # Docker than in the Python package.
+        # Docker than in the Python package. This must run before any clean tag is
+        # created, so a rejected promotion leaves no release marker behind.
         run: |
           docker pull ${{ env.BASE_IMAGE_NAME }}-api:release-candidate
           docker pull ${{ env.BASE_IMAGE_NAME }}-api:${{ env.TAG_NAME }}
@@ -95,6 +90,18 @@ jobs:
             echo "Retag the intended RC as :release-candidate and re-run, or release the current RC instead."
             exit 1
           fi
+
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Tag clean version at RC commit
+        uses: ./.github/actions/tag-commit
+        with:
+          TAG_NAME: ${{ needs.resolve-version.outputs.clean_tag }}
+          SHA: ${{ needs.resolve-version.outputs.sha }}
 
       - name: Collect Docker image metadata (api)
         id: meta-api
