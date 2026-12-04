@@ -31,6 +31,12 @@ jobs:
       version: ${{ steps.version.outputs.version }}
 
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
       - name: Set environment variables
         run: |
           echo IMAGE=$REGISTRY/$(echo ${GITHUB_REPOSITORY,,})-api >> $GITHUB_ENV
@@ -46,16 +52,33 @@ jobs:
         id: version
         run: |
           docker pull ${{ env.IMAGE }}:${{ env.BASE }}
-          VERSION=$(docker inspect --format '{{index .Config.Labels "org.opencontainers.image.version"}}' ${{ env.IMAGE }}:${{ env.BASE }} | sed 's/^v//' | sed 's/-dev[0-9]*//')
-          if [ -z "$VERSION" ]; then echo "ERROR: Could not extract version from image labels" && exit 1; fi
-          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          BASE_VERSION=$(docker inspect --format '{{index .Config.Labels "org.opencontainers.image.version"}}' ${{ env.IMAGE }}:${{ env.BASE }} | sed 's/^v//' | sed -E 's/-(dev|rc)[0-9]*$//')
+          if [ -z "$BASE_VERSION" ]; then echo "ERROR: Could not extract version from image labels" && exit 1; fi
+
+          # If the extracted base version already has a release tag, the previous RC tag
+          # bumped next_version; fall back to the latest existing release tag instead.
+          git fetch --tags >/dev/null 2>&1 || true
+          if git rev-parse -q --verify "refs/tags/v$BASE_VERSION" >/dev/null; then
+            BASE_VERSION=$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' --sort=-version:refname | head -1 | sed 's/^v//')
+            if [ -z "$BASE_VERSION" ]; then echo "ERROR: Could not determine base version from git tags" && exit 1; fi
+          fi
+
+          # Compute the next RC number for this base version.
+          LAST_RC=$(git tag -l "v${BASE_VERSION}-rc*" --sort=-version:refname | head -1)
+          if [ -z "$LAST_RC" ]; then
+            RC_NUM=1
+          else
+            RC_NUM=$(( ${LAST_RC##*-rc} + 1 ))
+          fi
+
+          echo "version=${BASE_VERSION}-rc${RC_NUM}" >> $GITHUB_OUTPUT
 
       - name: Retag and push release-candidate
         run: |
           docker tag ${{ env.IMAGE }}:${{ env.BASE }} ${{ env.IMAGE }}:release-candidate
           docker push ${{ env.IMAGE }}:release-candidate
-          docker tag ${{ env.IMAGE }}:${{ env.BASE }} ${{ env.IMAGE }}:v${{ steps.version.outputs.version }}-rc
-          docker push ${{ env.IMAGE }}:v${{ steps.version.outputs.version }}-rc
+          docker tag ${{ env.IMAGE }}:${{ env.BASE }} ${{ env.IMAGE }}:v${{ steps.version.outputs.version }}
+          docker push ${{ env.IMAGE }}:v${{ steps.version.outputs.version }}
 
   tag_rc_commit:
     name: Tag release-candidate commit
@@ -78,7 +101,7 @@ jobs:
           TAG_NAME: release-candidate
           SHA: ${{ steps.get_base_commit.outputs.sha }}
 
-      - name: Tag clean version
+      - name: Tag RC version
         uses: ./.github/actions/tag-commit
         with:
           TAG_NAME: v${{ needs.tag-release-candidate.outputs.version }}
