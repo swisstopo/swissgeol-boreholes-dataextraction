@@ -271,6 +271,11 @@ def test_CoordinateExtractor_get_coordinates_from_lines_rect():  # noqa: D103
     assert coordinates[0].feature.east.coordinate_value == Decimal(2695782)
     assert coordinates[0].feature.north.coordinate_value == Decimal(1260032)
 
+    # Avoid extracting invalid coordinates
+    lines = _create_simple_lines(["1000000 / 1200000"])
+    coordinates = extractor_de.get_coordinates_from_lines(lines, page=1)
+    assert len(coordinates) == 0
+
 
 def test_get_single_decimal_coordinates():
     """Test the extraction of decimal coordinates from a list of text lines."""
