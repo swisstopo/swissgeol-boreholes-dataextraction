@@ -36,7 +36,7 @@ RUN apt-get update && \
 COPY ./src /app/src
 
 # Download models from HuggingFace, split into backbone + heads, then wipe the download cache
-RUN /app/.venv/bin/python src/app/prepare_models.py && \
+RUN PYTHONPATH=/app/src /app/.venv/bin/python src/app/prepare_models.py && \
     rm -rf /root/.cache/huggingface
 
 # Set environment variables
