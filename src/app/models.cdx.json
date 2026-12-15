@@ -1,0 +1,1445 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "version": 1,
+  "metadata": {
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "swissgeol-boreholes-dataextraction models_sbom.py"
+        }
+      ]
+    }
+  },
+  "components": [
+    {
+      "type": "machine-learning-model",
+      "bom-ref": "pkg:huggingface/swissgeol/accessory_components@c8bea73b544a6edd334d22a0e53aa2ec04bd831e",
+      "name": "swissgeol/accessory_components",
+      "version": "c8bea73b544a6edd334d22a0e53aa2ec04bd831e",
+      "purl": "pkg:huggingface/swissgeol/accessory_components@c8bea73b544a6edd334d22a0e53aa2ec04bd831e",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://huggingface.co/swissgeol/accessory_components/tree/c8bea73b544a6edd334d22a0e53aa2ec04bd831e"
+        }
+      ],
+      "components": [
+        {
+          "type": "file",
+          "name": ".gitattributes",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "11ad7efa24975ee4b0c3c3a38ed18737f0658a5f75a0a96787b576a78a023361"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "README.md",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "98b45ea81164d1e1a1dd82255207053b15cd6c69d922a1c5cf3387ce604d4b74"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "config.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "33b798a564206af032d2d8f983260db60036ec0cb0439640f7cfcb504f8dce47"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "model.safetensors",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "7f2be7df1c400a7c38ea9d9da8f2122bca34064161182720e1fc953010193e52"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "special_tokens_map.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "5d5b662e421ea9fac075174bb0688ee0d9431699900b90662acd44b2a350503a"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "tokenizer.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "a530333648f6b969fe92eacd2b0a338cfe48fd0fb5f194b1c3ad5c85f87a95e2"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "tokenizer_config.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "e183cfed3b4ac459cfcbf83824522f8a0392af463fe49f7146b1bee851a99b00"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "vocab.txt",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "87b44292b452f6c05afa49b2e488e7eedf79ea4f4c39db6f2f4b37764228ef3f"
+            }
+          ]
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "bom-ref": "pkg:huggingface/swissgeol/alteration_degree_consolidated@4007765c74100302e783943a32da6d182540ad1e",
+      "name": "swissgeol/alteration_degree_consolidated",
+      "version": "4007765c74100302e783943a32da6d182540ad1e",
+      "purl": "pkg:huggingface/swissgeol/alteration_degree_consolidated@4007765c74100302e783943a32da6d182540ad1e",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://huggingface.co/swissgeol/alteration_degree_consolidated/tree/4007765c74100302e783943a32da6d182540ad1e"
+        }
+      ],
+      "components": [
+        {
+          "type": "file",
+          "name": ".gitattributes",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "11ad7efa24975ee4b0c3c3a38ed18737f0658a5f75a0a96787b576a78a023361"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "README.md",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "98b45ea81164d1e1a1dd82255207053b15cd6c69d922a1c5cf3387ce604d4b74"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "config.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "bc21f4c0074d6db5a1142a5cbbfd7c0ac656192363037666bf87c2cd6bbe5025"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "model.safetensors",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "a185a91363821664a786d1f36a6c40b697c3fc59b8b98bef58d06b3f28232c2a"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "special_tokens_map.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "5d5b662e421ea9fac075174bb0688ee0d9431699900b90662acd44b2a350503a"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "tokenizer.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "a530333648f6b969fe92eacd2b0a338cfe48fd0fb5f194b1c3ad5c85f87a95e2"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "tokenizer_config.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "e183cfed3b4ac459cfcbf83824522f8a0392af463fe49f7146b1bee851a99b00"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "vocab.txt",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "87b44292b452f6c05afa49b2e488e7eedf79ea4f4c39db6f2f4b37764228ef3f"
+            }
+          ]
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "bom-ref": "pkg:huggingface/swissgeol/borehole_type@a015e24bb4d15f25dbf4e6012a64494a3754e843",
+      "name": "swissgeol/borehole_type",
+      "version": "a015e24bb4d15f25dbf4e6012a64494a3754e843",
+      "purl": "pkg:huggingface/swissgeol/borehole_type@a015e24bb4d15f25dbf4e6012a64494a3754e843",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://huggingface.co/swissgeol/borehole_type/tree/a015e24bb4d15f25dbf4e6012a64494a3754e843"
+        }
+      ],
+      "components": [
+        {
+          "type": "file",
+          "name": ".gitattributes",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "11ad7efa24975ee4b0c3c3a38ed18737f0658a5f75a0a96787b576a78a023361"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "README.md",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "98b45ea81164d1e1a1dd82255207053b15cd6c69d922a1c5cf3387ce604d4b74"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "config.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "a3dfb8a126b2216315066ba202c90018c1d4ce0d082221743175bcfcfacff575"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "model.safetensors",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "3f1452233876fba82eee60ccfe67628863686b505806d80f593a7a0d1a73e4e0"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "special_tokens_map.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "5d5b662e421ea9fac075174bb0688ee0d9431699900b90662acd44b2a350503a"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "tokenizer.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "a530333648f6b969fe92eacd2b0a338cfe48fd0fb5f194b1c3ad5c85f87a95e2"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "tokenizer_config.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "e183cfed3b4ac459cfcbf83824522f8a0392af463fe49f7146b1bee851a99b00"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "vocab.txt",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "87b44292b452f6c05afa49b2e488e7eedf79ea4f4c39db6f2f4b37764228ef3f"
+            }
+          ]
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "bom-ref": "pkg:huggingface/swissgeol/cementation@3f177a556b5a6593a1e28ed6a8b422b3b3945b52",
+      "name": "swissgeol/cementation",
+      "version": "3f177a556b5a6593a1e28ed6a8b422b3b3945b52",
+      "purl": "pkg:huggingface/swissgeol/cementation@3f177a556b5a6593a1e28ed6a8b422b3b3945b52",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://huggingface.co/swissgeol/cementation/tree/3f177a556b5a6593a1e28ed6a8b422b3b3945b52"
+        }
+      ],
+      "components": [
+        {
+          "type": "file",
+          "name": ".gitattributes",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "11ad7efa24975ee4b0c3c3a38ed18737f0658a5f75a0a96787b576a78a023361"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "README.md",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "98b45ea81164d1e1a1dd82255207053b15cd6c69d922a1c5cf3387ce604d4b74"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "config.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "51af12992e25d756e346ea8dc62a2a2d5784ad7f8979261c33059e08fa329fc8"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "model.safetensors",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "987b3c401e101a62525e387a4a84865e8d433fef166d56ec8e9538ed36b93b7b"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "special_tokens_map.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "5d5b662e421ea9fac075174bb0688ee0d9431699900b90662acd44b2a350503a"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "tokenizer.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "a530333648f6b969fe92eacd2b0a338cfe48fd0fb5f194b1c3ad5c85f87a95e2"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "tokenizer_config.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "e183cfed3b4ac459cfcbf83824522f8a0392af463fe49f7146b1bee851a99b00"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "vocab.txt",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "87b44292b452f6c05afa49b2e488e7eedf79ea4f4c39db6f2f4b37764228ef3f"
+            }
+          ]
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "bom-ref": "pkg:huggingface/swissgeol/color@def3fb7c6ee5936ae441aa6d49c11add42a2d8bd",
+      "name": "swissgeol/color",
+      "version": "def3fb7c6ee5936ae441aa6d49c11add42a2d8bd",
+      "purl": "pkg:huggingface/swissgeol/color@def3fb7c6ee5936ae441aa6d49c11add42a2d8bd",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://huggingface.co/swissgeol/color/tree/def3fb7c6ee5936ae441aa6d49c11add42a2d8bd"
+        }
+      ],
+      "components": [
+        {
+          "type": "file",
+          "name": ".gitattributes",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "11ad7efa24975ee4b0c3c3a38ed18737f0658a5f75a0a96787b576a78a023361"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "README.md",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "98b45ea81164d1e1a1dd82255207053b15cd6c69d922a1c5cf3387ce604d4b74"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "config.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "e6a89ed70c857348b6c7f16b21c87323aa92dcef7e0ce8286f3050e723367d19"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "model.safetensors",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "72a1b5374f05efb4801bcab35d1adeb643c7a4b0e2412db3e3f28d2dc3daacc4"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "special_tokens_map.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "5d5b662e421ea9fac075174bb0688ee0d9431699900b90662acd44b2a350503a"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "tokenizer.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "a530333648f6b969fe92eacd2b0a338cfe48fd0fb5f194b1c3ad5c85f87a95e2"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "tokenizer_config.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "e183cfed3b4ac459cfcbf83824522f8a0392af463fe49f7146b1bee851a99b00"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "vocab.txt",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "87b44292b452f6c05afa49b2e488e7eedf79ea4f4c39db6f2f4b37764228ef3f"
+            }
+          ]
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "bom-ref": "pkg:huggingface/swissgeol/debris@93fa5f988dc9d8b909ac7875d837538ca00b4f6e",
+      "name": "swissgeol/debris",
+      "version": "93fa5f988dc9d8b909ac7875d837538ca00b4f6e",
+      "purl": "pkg:huggingface/swissgeol/debris@93fa5f988dc9d8b909ac7875d837538ca00b4f6e",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://huggingface.co/swissgeol/debris/tree/93fa5f988dc9d8b909ac7875d837538ca00b4f6e"
+        }
+      ],
+      "components": [
+        {
+          "type": "file",
+          "name": ".gitattributes",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "11ad7efa24975ee4b0c3c3a38ed18737f0658a5f75a0a96787b576a78a023361"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "README.md",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "98b45ea81164d1e1a1dd82255207053b15cd6c69d922a1c5cf3387ce604d4b74"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "config.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "5c54ad7b53b41bd7fe8f30b05b9619f8330c125c3077e0c8e98c4a7f9b4934ef"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "model.safetensors",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "922ba0410433183c7a23aa1c518771e0c6a458b4a3144ae1e7a51bb2cb2651c5"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "special_tokens_map.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "5d5b662e421ea9fac075174bb0688ee0d9431699900b90662acd44b2a350503a"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "tokenizer.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "a530333648f6b969fe92eacd2b0a338cfe48fd0fb5f194b1c3ad5c85f87a95e2"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "tokenizer_config.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "e183cfed3b4ac459cfcbf83824522f8a0392af463fe49f7146b1bee851a99b00"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "vocab.txt",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "87b44292b452f6c05afa49b2e488e7eedf79ea4f4c39db6f2f4b37764228ef3f"
+            }
+          ]
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "bom-ref": "pkg:huggingface/swissgeol/en_main@a155850b22f65efe29f16223ca44c35e661cfd41",
+      "name": "swissgeol/en_main",
+      "version": "a155850b22f65efe29f16223ca44c35e661cfd41",
+      "purl": "pkg:huggingface/swissgeol/en_main@a155850b22f65efe29f16223ca44c35e661cfd41",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://huggingface.co/swissgeol/en_main/tree/a155850b22f65efe29f16223ca44c35e661cfd41"
+        }
+      ],
+      "components": [
+        {
+          "type": "file",
+          "name": ".gitattributes",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "11ad7efa24975ee4b0c3c3a38ed18737f0658a5f75a0a96787b576a78a023361"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "README.md",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "16ab964e5479b1590a1ce605c9fb17edfb33fae332935f7bb975345de85158f8"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "config.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "4040f67918e74957273169aab1ad90bc439c622694abaa8f6a449ee3a28ae63f"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "model.safetensors",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "cf36e1008a8899d9147f08f9d4795deec53910526383ec245594f6a2c2f13c5e"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "special_tokens_map.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "5d5b662e421ea9fac075174bb0688ee0d9431699900b90662acd44b2a350503a"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "tokenizer.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "a530333648f6b969fe92eacd2b0a338cfe48fd0fb5f194b1c3ad5c85f87a95e2"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "tokenizer_config.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "e183cfed3b4ac459cfcbf83824522f8a0392af463fe49f7146b1bee851a99b00"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "vocab.txt",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "87b44292b452f6c05afa49b2e488e7eedf79ea4f4c39db6f2f4b37764228ef3f"
+            }
+          ]
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "bom-ref": "pkg:huggingface/swissgeol/en_secondary@37d46e7ab7c91903890d212493adf2e0d10875c7",
+      "name": "swissgeol/en_secondary",
+      "version": "37d46e7ab7c91903890d212493adf2e0d10875c7",
+      "purl": "pkg:huggingface/swissgeol/en_secondary@37d46e7ab7c91903890d212493adf2e0d10875c7",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://huggingface.co/swissgeol/en_secondary/tree/37d46e7ab7c91903890d212493adf2e0d10875c7"
+        }
+      ],
+      "components": [
+        {
+          "type": "file",
+          "name": ".gitattributes",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "11ad7efa24975ee4b0c3c3a38ed18737f0658a5f75a0a96787b576a78a023361"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "README.md",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "98b45ea81164d1e1a1dd82255207053b15cd6c69d922a1c5cf3387ce604d4b74"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "config.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "4040f67918e74957273169aab1ad90bc439c622694abaa8f6a449ee3a28ae63f"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "model.safetensors",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "b1db0d99cf3825f119e1b792c26b75a0aaa6093ff8ce1cd24d7f3fdc3781cff4"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "special_tokens_map.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "5d5b662e421ea9fac075174bb0688ee0d9431699900b90662acd44b2a350503a"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "tokenizer.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "a530333648f6b969fe92eacd2b0a338cfe48fd0fb5f194b1c3ad5c85f87a95e2"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "tokenizer_config.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "e183cfed3b4ac459cfcbf83824522f8a0392af463fe49f7146b1bee851a99b00"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "vocab.txt",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "87b44292b452f6c05afa49b2e488e7eedf79ea4f4c39db6f2f4b37764228ef3f"
+            }
+          ]
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "bom-ref": "pkg:huggingface/swissgeol/grain_angularity@61bb5f5c90abef02772daac391d66174bbb3e5bd",
+      "name": "swissgeol/grain_angularity",
+      "version": "61bb5f5c90abef02772daac391d66174bbb3e5bd",
+      "purl": "pkg:huggingface/swissgeol/grain_angularity@61bb5f5c90abef02772daac391d66174bbb3e5bd",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://huggingface.co/swissgeol/grain_angularity/tree/61bb5f5c90abef02772daac391d66174bbb3e5bd"
+        }
+      ],
+      "components": [
+        {
+          "type": "file",
+          "name": ".gitattributes",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "11ad7efa24975ee4b0c3c3a38ed18737f0658a5f75a0a96787b576a78a023361"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "README.md",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "98b45ea81164d1e1a1dd82255207053b15cd6c69d922a1c5cf3387ce604d4b74"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "config.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "cdab6c58c4142b6c93a9cc6fba55ed33a7d12c9c88d87af794666ba51fc4b960"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "model.safetensors",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "3b3af376bf5471a3098041b01e10529ffd600289627c0b0253cd9da449104d3b"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "special_tokens_map.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "5d5b662e421ea9fac075174bb0688ee0d9431699900b90662acd44b2a350503a"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "tokenizer.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "a530333648f6b969fe92eacd2b0a338cfe48fd0fb5f194b1c3ad5c85f87a95e2"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "tokenizer_config.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "e183cfed3b4ac459cfcbf83824522f8a0392af463fe49f7146b1bee851a99b00"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "vocab.txt",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "87b44292b452f6c05afa49b2e488e7eedf79ea4f4c39db6f2f4b37764228ef3f"
+            }
+          ]
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "bom-ref": "pkg:huggingface/swissgeol/grain_shape@31440b9bdc77b8697f9f321e574732e03d721324",
+      "name": "swissgeol/grain_shape",
+      "version": "31440b9bdc77b8697f9f321e574732e03d721324",
+      "purl": "pkg:huggingface/swissgeol/grain_shape@31440b9bdc77b8697f9f321e574732e03d721324",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://huggingface.co/swissgeol/grain_shape/tree/31440b9bdc77b8697f9f321e574732e03d721324"
+        }
+      ],
+      "components": [
+        {
+          "type": "file",
+          "name": ".gitattributes",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "11ad7efa24975ee4b0c3c3a38ed18737f0658a5f75a0a96787b576a78a023361"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "README.md",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "98b45ea81164d1e1a1dd82255207053b15cd6c69d922a1c5cf3387ce604d4b74"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "config.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "224360695337a11e36edad3fd48998c1c2901040ae03d85a16c23d2647e19ad8"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "model.safetensors",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "82d67ac2f1452db993539205730441620d3f9beada8972c0cc17de7318949ec2"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "special_tokens_map.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "5d5b662e421ea9fac075174bb0688ee0d9431699900b90662acd44b2a350503a"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "tokenizer.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "a530333648f6b969fe92eacd2b0a338cfe48fd0fb5f194b1c3ad5c85f87a95e2"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "tokenizer_config.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "e183cfed3b4ac459cfcbf83824522f8a0392af463fe49f7146b1bee851a99b00"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "vocab.txt",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "87b44292b452f6c05afa49b2e488e7eedf79ea4f4c39db6f2f4b37764228ef3f"
+            }
+          ]
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "bom-ref": "pkg:huggingface/swissgeol/lithology@b1f2528b1559fe3351c445b7c72195c584baf071",
+      "name": "swissgeol/lithology",
+      "version": "b1f2528b1559fe3351c445b7c72195c584baf071",
+      "purl": "pkg:huggingface/swissgeol/lithology@b1f2528b1559fe3351c445b7c72195c584baf071",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://huggingface.co/swissgeol/lithology/tree/b1f2528b1559fe3351c445b7c72195c584baf071"
+        }
+      ],
+      "components": [
+        {
+          "type": "file",
+          "name": ".gitattributes",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "11ad7efa24975ee4b0c3c3a38ed18737f0658a5f75a0a96787b576a78a023361"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "README.md",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "16ab964e5479b1590a1ce605c9fb17edfb33fae332935f7bb975345de85158f8"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "config.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "7f644bd6b2e2f3c7f0ce5d698f61343661855ac87abe4fe1abd09e4f659c49f9"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "model.safetensors",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "cb3f01b696a91f3e9b8cdbf05d3fed55bc81d3cdf132c22413a56116131aa11e"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "special_tokens_map.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "5d5b662e421ea9fac075174bb0688ee0d9431699900b90662acd44b2a350503a"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "tokenizer.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "a530333648f6b969fe92eacd2b0a338cfe48fd0fb5f194b1c3ad5c85f87a95e2"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "tokenizer_config.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "e183cfed3b4ac459cfcbf83824522f8a0392af463fe49f7146b1bee851a99b00"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "vocab.txt",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "87b44292b452f6c05afa49b2e488e7eedf79ea4f4c39db6f2f4b37764228ef3f"
+            }
+          ]
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "bom-ref": "pkg:huggingface/swissgeol/mineral_components@2ccbbd275c3b749b4d4deae6753db7b73cc83a7d",
+      "name": "swissgeol/mineral_components",
+      "version": "2ccbbd275c3b749b4d4deae6753db7b73cc83a7d",
+      "purl": "pkg:huggingface/swissgeol/mineral_components@2ccbbd275c3b749b4d4deae6753db7b73cc83a7d",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://huggingface.co/swissgeol/mineral_components/tree/2ccbbd275c3b749b4d4deae6753db7b73cc83a7d"
+        }
+      ],
+      "components": [
+        {
+          "type": "file",
+          "name": ".gitattributes",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "11ad7efa24975ee4b0c3c3a38ed18737f0658a5f75a0a96787b576a78a023361"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "README.md",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "98b45ea81164d1e1a1dd82255207053b15cd6c69d922a1c5cf3387ce604d4b74"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "config.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "92008db2316c7300ca70557d4878a818c09c8eb79fe8e8e747c103a895f75d14"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "model.safetensors",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "425d1e29c1181bbf27389f19bf3b7387783ab641823a3289d85e0877d7781424"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "special_tokens_map.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "5d5b662e421ea9fac075174bb0688ee0d9431699900b90662acd44b2a350503a"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "tokenizer.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "a530333648f6b969fe92eacd2b0a338cfe48fd0fb5f194b1c3ad5c85f87a95e2"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "tokenizer_config.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "e183cfed3b4ac459cfcbf83824522f8a0392af463fe49f7146b1bee851a99b00"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "vocab.txt",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "87b44292b452f6c05afa49b2e488e7eedf79ea4f4c39db6f2f4b37764228ef3f"
+            }
+          ]
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "bom-ref": "pkg:huggingface/swissgeol/organic_components@2e8effefb30ca009f21f414a9a1df1703ec3ddd9",
+      "name": "swissgeol/organic_components",
+      "version": "2e8effefb30ca009f21f414a9a1df1703ec3ddd9",
+      "purl": "pkg:huggingface/swissgeol/organic_components@2e8effefb30ca009f21f414a9a1df1703ec3ddd9",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://huggingface.co/swissgeol/organic_components/tree/2e8effefb30ca009f21f414a9a1df1703ec3ddd9"
+        }
+      ],
+      "components": [
+        {
+          "type": "file",
+          "name": ".gitattributes",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "11ad7efa24975ee4b0c3c3a38ed18737f0658a5f75a0a96787b576a78a023361"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "README.md",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "98b45ea81164d1e1a1dd82255207053b15cd6c69d922a1c5cf3387ce604d4b74"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "config.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "760915563498fc77b2c17a9443cb81c9c1fd325ee1889025f1f720210090960d"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "model.safetensors",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "7505a024d8306c478bc5482f5226d3275a73d0be2c615f55a69769c0966d0469"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "special_tokens_map.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "5d5b662e421ea9fac075174bb0688ee0d9431699900b90662acd44b2a350503a"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "tokenizer.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "a530333648f6b969fe92eacd2b0a338cfe48fd0fb5f194b1c3ad5c85f87a95e2"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "tokenizer_config.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "e183cfed3b4ac459cfcbf83824522f8a0392af463fe49f7146b1bee851a99b00"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "vocab.txt",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "87b44292b452f6c05afa49b2e488e7eedf79ea4f4c39db6f2f4b37764228ef3f"
+            }
+          ]
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "bom-ref": "pkg:huggingface/swissgeol/uscs@01159ff8c9379ca4707e77827f20c729e93ff43a",
+      "name": "swissgeol/uscs",
+      "version": "01159ff8c9379ca4707e77827f20c729e93ff43a",
+      "purl": "pkg:huggingface/swissgeol/uscs@01159ff8c9379ca4707e77827f20c729e93ff43a",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://huggingface.co/swissgeol/uscs/tree/01159ff8c9379ca4707e77827f20c729e93ff43a"
+        }
+      ],
+      "components": [
+        {
+          "type": "file",
+          "name": ".gitattributes",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "11ad7efa24975ee4b0c3c3a38ed18737f0658a5f75a0a96787b576a78a023361"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "README.md",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "98b45ea81164d1e1a1dd82255207053b15cd6c69d922a1c5cf3387ce604d4b74"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "config.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "8715e97ba2e832f248d888e08f25066a530a113ff7c5d5c8df6b2825aaa09ac7"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "model.safetensors",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "c86e9279bfea8e6595ff18648336f51605e19c1eabaec190fc0d4563b65ce862"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "special_tokens_map.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "5d5b662e421ea9fac075174bb0688ee0d9431699900b90662acd44b2a350503a"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "tokenizer.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "a530333648f6b969fe92eacd2b0a338cfe48fd0fb5f194b1c3ad5c85f87a95e2"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "tokenizer_config.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "e183cfed3b4ac459cfcbf83824522f8a0392af463fe49f7146b1bee851a99b00"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "name": "vocab.txt",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "87b44292b452f6c05afa49b2e488e7eedf79ea4f4c39db6f2f4b37764228ef3f"
+            }
+          ]
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    }
+  ]
+}
