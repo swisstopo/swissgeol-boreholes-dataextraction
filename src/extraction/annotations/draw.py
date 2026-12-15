@@ -82,18 +82,18 @@ class PageDrawer:
 
             if coordinates is not None and self.page_number == coordinates.page_number:
                 self.draw_feature(
-                    coordinates.rect * self.page.derotation_matrix,
+                    coordinates.rect,
                     coordinates.feature.is_correct,
                     "purple",
                 )
             if elevation is not None and self.page_number == elevation.page_number:
-                self.draw_feature(elevation.rect * self.page.derotation_matrix, elevation.feature.is_correct, "blue")
+                self.draw_feature(elevation.rect, elevation.feature.is_correct, "blue")
             if name is not None and self.page_number == name.page_number:
-                self.draw_feature(name.rect * self.page.derotation_matrix, name.feature.is_correct, "yellow")
+                self.draw_feature(name.rect, name.feature.is_correct, "yellow")
             for groundwater_entry in groundwaters:
                 if self.page_number == groundwater_entry.page_number:
                     self.draw_feature(
-                        groundwater_entry.rect * self.page.derotation_matrix,
+                        groundwater_entry.rect,
                         groundwater_entry.feature.is_correct,
                         "pink",
                     )
@@ -131,7 +131,7 @@ class PageDrawer:
             is_correct (bool | None): whether the feature has been evaluated as correct against the ground truth
             color (str): The name of the color to use for the bounding box of the feature.
         """
-        self.shape.draw_rect(rect)
+        self.shape.draw_rect(rect * self.page.derotation_matrix)
         self.shape.finish(color=pymupdf.utils.getColor(color))
 
         self._draw_correctness_line(start=rect.top_left, end=rect.bottom_left, is_correct=is_correct, width=6)
