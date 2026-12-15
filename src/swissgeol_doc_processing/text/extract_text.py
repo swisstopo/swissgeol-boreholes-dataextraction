@@ -43,6 +43,10 @@ def extract_text_lines_from_bbox(page: pymupdf.Page, bbox: pymupdf.Rect | None) 
             for line in block["lines"]:
                 x, y = line["dir"]
                 text_angle = math.degrees(math.atan2(y, x))
+                if page.rotation:
+                    # `dir` is in unrotated page space; adjust to rotated space like the char bboxes, keeping
+                    # the angle in the documented range of -180 to 180 degrees.
+                    text_angle = (text_angle + page.rotation + 180) % 360 - 180
 
                 words = []
                 for span in line["spans"]:
